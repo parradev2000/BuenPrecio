@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Alert as NativeAlert, FlatList, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert as NativeAlert, FlatList, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 import { api, ApiError } from '../src/api/client';
@@ -18,6 +18,24 @@ import { useAuth } from '../src/context/AuthContext';
 import { COLORS, type BadgeTone } from '../src/lib/format';
 
 type TabId = 'dashboard' | 'applications' | 'users' | 'categories' | 'productCategories' | 'businesses';
+
+function confirmDialog(options: {
+  title: string;
+  message: string;
+  destructiveLabel: string;
+  onConfirm: () => void;
+}) {
+  if (Platform.OS === 'web') {
+    if (window.confirm(options.message)) {
+      options.onConfirm();
+    }
+    return;
+  }
+  NativeAlert.alert(options.title, options.message, [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: options.destructiveLabel, style: 'destructive', onPress: options.onConfirm },
+  ]);
+}
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' },
@@ -519,10 +537,12 @@ function UsersTab() {
   }
 
   async function remove(user: User) {
-    NativeAlert.alert('Eliminar usuario', `¿Eliminar a ${user.name} (${user.email})? Se borrarán sus negocios y productos.`, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Eliminar', style: 'destructive', onPress: () => void doRemove(user) },
-    ]);
+    confirmDialog({
+      title: 'Eliminar usuario',
+      message: `¿Eliminar a ${user.name} (${user.email})? Se borrarán sus negocios y productos.`,
+      destructiveLabel: 'Eliminar',
+      onConfirm: () => void doRemove(user),
+    });
   }
 
   async function doRemove(user: User) {
@@ -943,14 +963,12 @@ function BusinessesTab() {
   }
 
   function remove(b: AdminBusiness) {
-    NativeAlert.alert(
-      'Eliminar negocio',
-      `¿Eliminar "${b.name}"? Se borrarán también sus productos y servicios. Esta acción no se puede deshacer.`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Eliminar', style: 'destructive', onPress: () => void doRemove(b) },
-      ],
-    );
+    confirmDialog({
+      title: 'Eliminar negocio',
+      message: `¿Eliminar "${b.name}"? Se borrarán también sus productos y servicios. Esta acción no se puede deshacer.`,
+      destructiveLabel: 'Eliminar',
+      onConfirm: () => void doRemove(b),
+    });
   }
 
   return (
