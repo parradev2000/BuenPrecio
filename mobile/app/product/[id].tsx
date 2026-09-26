@@ -42,7 +42,7 @@ export default function ProductDetailScreen() {
   if (error) {
     return (
       <Screen>
-        <Text className="text-red-600">{error}</Text>
+        <Text className="text-red-600 dark:text-red-400">{error}</Text>
       </Screen>
     );
   }
@@ -64,7 +64,7 @@ export default function ProductDetailScreen() {
     <Screen>
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
         <Pressable onPress={() => router.back()}>
-          <Text className="mb-2.5 text-muted">← Volver</Text>
+          <Text className="mb-2.5 text-muted dark:text-slate-400">← Volver</Text>
         </Pressable>
         {product.photoUrl ? (
           <Pressable onPress={() => setPreviewUri(mediaUrl(product.photoUrl))}>
@@ -75,23 +75,23 @@ export default function ProductDetailScreen() {
             />
           </Pressable>
         ) : null}
-        <Text className="mb-1.5 text-[22px] font-bold text-ink">{product.name}</Text>
+        <Text className="mb-1.5 text-[22px] font-bold text-ink dark:text-slate-100">{product.name}</Text>
         <View className="mb-2 flex-row gap-2">
-          <Text className="overflow-hidden rounded-full bg-brand-50 px-3 py-1.5 text-[13px] font-semibold text-brand-700">
+          <Text className="overflow-hidden rounded-full bg-brand-50 dark:bg-emerald-950/60 px-3 py-1.5 text-[13px] font-semibold text-brand-700 dark:text-emerald-300">
             {product.categoryName ?? 'General'}
           </Text>
-          <Text className="overflow-hidden rounded-full bg-brand-50 px-3 py-1.5 text-[13px] font-semibold text-brand-700">
+          <Text className="overflow-hidden rounded-full bg-brand-50 dark:bg-emerald-950/60 px-3 py-1.5 text-[13px] font-semibold text-brand-700 dark:text-emerald-300">
             {product.type === 'servicio' ? 'servicio' : product.unit ?? 'unidad'}
           </Text>
         </View>
-        <Text className="mb-1 text-[22px] font-bold text-brand-700">{formatPrice(product.price)}</Text>
+        <Text className="mb-1 text-[22px] font-bold text-brand-700 dark:text-emerald-300">{formatPrice(product.price)}</Text>
         {product.distanceKm != null ? (
-          <Text className="mb-0.5 text-sm text-muted">📍 A {formatDistance(product.distanceKm)} de ti</Text>
+          <Text className="mb-0.5 text-sm text-muted dark:text-slate-400">📍 A {formatDistance(product.distanceKm)} de ti</Text>
         ) : null}
-        {product.description ? <Text className="mt-2 text-ink">{product.description}</Text> : null}
+        {product.description ? <Text className="mt-2 text-ink dark:text-slate-100">{product.description}</Text> : null}
 
-        <Text className="mb-2 mt-4 text-[17px] font-bold text-ink">Negocio</Text>
-        <View className="gap-1.5 rounded-2xl border border-edge bg-white p-3.5">
+        <Text className="mb-2 mt-4 text-[17px] font-bold text-ink dark:text-slate-100">Negocio</Text>
+        <View className="gap-1.5 rounded-2xl border border-edge dark:border-slate-700 bg-white dark:bg-slate-800 p-3.5">
           {product.businessPhotoUrl ? (
             <Pressable onPress={() => setPreviewUri(mediaUrl(product.businessPhotoUrl))}>
               <Image
@@ -102,7 +102,7 @@ export default function ProductDetailScreen() {
             </Pressable>
           ) : null}
           <Pressable onPress={() => router.push(`/business/${product.businessId}`)}>
-            <Text className="text-[17px] font-bold text-brand-700">{product.businessName}</Text>
+            <Text className="text-[17px] font-bold text-brand-700 dark:text-emerald-300">{product.businessName}</Text>
           </Pressable>
           {product.businessAddress ? (
             <Pressable
@@ -110,12 +110,12 @@ export default function ProductDetailScreen() {
                 geoQuery && void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(geoQuery)}`)
               }
             >
-              <Text className="text-sm text-muted">📍 {product.businessAddress}</Text>
+              <Text className="text-sm text-muted dark:text-slate-400">📍 {product.businessAddress}</Text>
             </Pressable>
           ) : null}
           {businessPhone ? (
             <Pressable onPress={() => Linking.openURL(`tel:${businessPhone.replace(/[^+\d]/g, '')}`)}>
-              <Text className="text-sm text-muted">☎️ {businessPhone}</Text>
+              <Text className="text-sm text-muted dark:text-slate-400">☎️ {businessPhone}</Text>
             </Pressable>
           ) : null}
         </View>

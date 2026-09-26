@@ -27,7 +27,10 @@ const SPA_DIR = resolve(process.cwd(), env.SPA_DIR ?? '../web/dist');
 export async function buildApp() {
   const app = Fastify({ logger: env.NODE_ENV !== 'test' });
 
-  await app.register(cors, { origin: true });
+  await app.register(cors, {
+    origin: true,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  });
   await app.register(jwt, { secret: env.JWT_SECRET });
   await app.register(multipart, { limits: { fileSize: 4 * 1024 * 1024, files: 1 } });
   await mkdir(UPLOADS_DIR, { recursive: true });

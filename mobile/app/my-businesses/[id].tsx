@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Image, Platform, Pressable, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Image, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { api } from '../../src/api/client';
 import type { Business, BusinessItem, ItemType, ProductCategory } from '../../src/api/types';
 import { Alert, Button, Card, EmptyState, Loading, Screen, TextField } from '../../src/components/ui';
@@ -15,11 +16,11 @@ function Choice({ label, active, onPress }: { label: string; active: boolean; on
   return (
     <Pressable
       className={`rounded-full border px-2.5 py-1.5 active:opacity-70 ${
-        active ? 'border-brand-600 bg-brand-600' : 'border-edge bg-white'
+        active ? 'border-brand-600 bg-brand-600' : 'border-edge dark:border-slate-700 bg-white dark:bg-slate-800'
       }`}
       onPress={onPress}
     >
-      <Text className={`text-[13px] ${active ? 'text-white' : 'text-muted'}`}>{label}</Text>
+      <Text className={`text-[13px] ${active ? 'text-white' : 'text-muted dark:text-slate-400'}`}>{label}</Text>
     </Pressable>
   );
 }
@@ -47,6 +48,12 @@ export default function BusinessItemsScreen() {
   const [newCategoryOpen, setNewCategoryOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const scrollRef = useRef<ScrollView | null>(null);
+
+  function scrollToForm() {
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -135,6 +142,7 @@ export default function BusinessItemsScreen() {
     setNewCategoryName('');
     setFormOpen(true);
     setError(null);
+    scrollToForm();
   }
 
   async function pickPhoto() {
@@ -146,30 +154,30 @@ export default function BusinessItemsScreen() {
       }
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.7,
+        allowsEditing: false,
+        quality: 0.9,
       });
       if (result.canceled) {
         return;
       }
       const asset = result.assets[0];
-      if (asset.fileSize != null && asset.fileSize > 5 * 1024 * 1024) {
-        setError('El archivo es demasiado grande (máximo 5 MB)');
-        return;
-      }
-      setPhotoPreview(asset.uri);
+      const manipulated = await ImageManipulator.manipulateAsync(
+        asset.uri,
+        [{ resize: { width: 1920 } }],
+        { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG },
+      );
+      setPhotoPreview(manipulated.uri);
       setPhotoUploading(true);
       setError(null);
       const form = new FormData();
       if (Platform.OS === 'web') {
-        const blob = await (await fetch(asset.uri)).blob();
-        form.append('file', blob, asset.fileName ?? 'producto.jpg');
+        const blob = await (await fetch(manipulated.uri)).blob();
+        form.append('file', blob, 'producto.jpg');
       } else {
         form.append('file', {
-          uri: asset.uri,
-          name: asset.fileName ?? 'producto.jpg',
-          type: asset.mimeType ?? 'image/jpeg',
+          uri: manipulated.uri,
+          name: 'producto.jpg',
+          type: 'image/jpeg',
         } as unknown as Blob);
       }
       const res = await api<{ url: string }>('/uploads', { method: 'POST', body: form, auth: true });
@@ -193,9 +201,14 @@ export default function BusinessItemsScreen() {
 
   return (
     <Screen>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={{ paddingBottom: 24 }}
+        keyboardShouldPersistTaps="handled"
+      >
       {error && <Alert kind="error">{error}</Alert>}
       {business && (
-        <Text className="mb-3 text-muted">
+        <Text className="mb-3 text-muted dark:text-slate-400">
           {business.name} · {business.active ? 'activo' : 'inactivo'}
         </Text>
       )}
@@ -206,29 +219,33 @@ export default function BusinessItemsScreen() {
           setFormOpen((v) => !v);
           setEditing(null);
           setPhotoPreview(null);
+          scrollToForm();
         }}
       />
 
       {formOpen && (
         <Card className="mt-3">
+          <Text className="mb-1 text-lg font-bold text-ink dark:text-slate-100">
+            {editing ? 'Editar producto' : 'Nuevo producto'}
+          </Text>
           <View className="flex-row gap-2">
             <Pressable
               className={`flex-1 rounded-lg border py-2 active:opacity-70 ${
-                type === 'producto' ? 'border-brand-600 bg-brand-600' : 'border-edge bg-white'
+                type === 'producto' ? 'border-brand-600 bg-brand-600' : 'border-edge dark:border-slate-700 bg-white dark:bg-slate-800'
               }`}
               onPress={() => setType('producto')}
             >
-              <Text className={`text-center font-semibold ${type === 'producto' ? 'text-white' : 'text-muted'}`}>
+              <Text className={`text-center font-semibold ${type === 'producto' ? 'text-white' : 'text-muted dark:text-slate-400'}`}>
                 Producto
               </Text>
             </Pressable>
             <Pressable
               className={`flex-1 rounded-lg border py-2 active:opacity-70 ${
-                type === 'servicio' ? 'border-brand-600 bg-brand-600' : 'border-edge bg-white'
+                type === 'servicio' ? 'border-brand-600 bg-brand-600' : 'border-edge dark:border-slate-700 bg-white dark:bg-slate-800'
               }`}
               onPress={() => setType('servicio')}
             >
-              <Text className={`text-center font-semibold ${type === 'servicio' ? 'text-white' : 'text-muted'}`}>
+              <Text className={`text-center font-semibold ${type === 'servicio' ? 'text-white' : 'text-muted dark:text-slate-400'}`}>
                 Servicio
               </Text>
             </Pressable>
@@ -241,7 +258,7 @@ export default function BusinessItemsScreen() {
             </View>
           )}
           <TextField label="Nombre *" value={name} onChangeText={setName} placeholder="Ej. Café con leche" />
-          <Text className="mt-1 text-[13px] font-semibold text-muted">Categoría *</Text>
+          <Text className="mt-1 text-[13px] font-semibold text-muted dark:text-slate-400">Categoría *</Text>
           <View className="flex-row flex-wrap gap-2">
             {productCategories.map((c) => (
               <Choice
@@ -278,7 +295,7 @@ export default function BusinessItemsScreen() {
             onChangeText={setPrice}
             keyboardType="numeric"
           />
-          <Text className="mt-1 text-[13px] font-semibold text-muted">Foto (opcional)</Text>
+          <Text className="mt-1 text-[13px] font-semibold text-muted dark:text-slate-400">Foto (opcional)</Text>
           <View className="mb-1 gap-2.5">
             <Pressable
               className={`self-start rounded-xl bg-brand-600 px-3.5 py-2.5 active:opacity-70 ${
@@ -296,7 +313,7 @@ export default function BusinessItemsScreen() {
                 <Pressable onPress={() => photoPreview ? setPreviewUri(photoPreview) : setPreviewUri(mediaUrl(photoUrl))}>
                   <Image
                     source={{ uri: photoPreview ?? mediaUrl(photoUrl) ?? '' }}
-                    className="rounded-[10px] border border-edge"
+                    className="rounded-[10px] border border-edge dark:border-slate-700"
                     style={{ width: 72, height: 72 }}
                   />
                 </Pressable>
@@ -306,7 +323,7 @@ export default function BusinessItemsScreen() {
                     setPhotoPreview(null);
                   }}
                 >
-                  <Text className="font-semibold text-red-600">Quitar</Text>
+                  <Text className="font-semibold text-red-600 dark:text-red-400">Quitar</Text>
                 </Pressable>
               </View>
             ) : null}
@@ -321,16 +338,14 @@ export default function BusinessItemsScreen() {
 
       {loading ? (
         <Loading />
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && !formOpen ? (
         <EmptyState message="Este negocio todavía no tiene productos." />
       ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(i) => i.id}
-          contentContainerStyle={{ paddingTop: 12, paddingBottom: 24 }}
-          renderItem={({ item }) => (
+        <View className="pt-3">
+          {items.map((item) => (
             <View
-              className={`mb-2 flex-row items-center justify-between rounded-2xl border border-edge bg-white p-3.5 ${
+              key={item.id}
+              className={`mb-2 flex-row items-center justify-between rounded-2xl border border-edge dark:border-slate-700 bg-white dark:bg-slate-800 p-3.5 ${
                 item.available ? '' : 'opacity-55'
               }`}
             >
@@ -345,20 +360,20 @@ export default function BusinessItemsScreen() {
                   </Pressable>
                 ) : null}
                 <View className="shrink">
-                  <Text className="text-base font-semibold text-ink">{item.name}</Text>
-                  <Text className="text-muted">
+                  <Text className="text-base font-semibold text-ink dark:text-slate-100">{item.name}</Text>
+                  <Text className="text-muted dark:text-slate-400">
                     {item.type === 'servicio' ? 'servicio' : item.unit ?? 'unidad'}
                     {!item.available ? ' · oculto' : ''}
                   </Text>
                 </View>
               </View>
               <View className="items-end gap-1.5">
-                <Text className="text-base font-bold text-brand-700">{formatPrice(item.price)}</Text>
+                <Text className="text-base font-bold text-brand-700 dark:text-emerald-300">{formatPrice(item.price)}</Text>
                 <Pressable className="self-end" onPress={() => startEdit(item)}>
-                  <Text className="font-semibold text-muted">Editar</Text>
+                  <Text className="font-semibold text-muted dark:text-slate-400">Editar</Text>
                 </Pressable>
                 <Pressable className="self-end" onPress={() => void toggleAvailable(item)}>
-                  <Text className="font-semibold text-muted">
+                  <Text className="font-semibold text-muted dark:text-slate-400">
                     {item.available ? 'Ocultar' : 'Mostrar'}
                   </Text>
                 </Pressable>
@@ -370,9 +385,10 @@ export default function BusinessItemsScreen() {
                 </Pressable>
               </View>
             </View>
-          )}
-        />
+          ))}
+        </View>
       )}
+      </ScrollView>
       <PhotoLightbox uri={previewUri} onClose={() => setPreviewUri(null)} />
     </Screen>
   );

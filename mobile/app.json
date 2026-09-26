@@ -3,8 +3,9 @@
     "name": "Buen Precio",
     "slug": "buenprecio",
     "version": "0.1.0",
+    "icon": "./assets/icon.png",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "scheme": "buenprecio",
     "newArchEnabled": true,
     "ios": {
@@ -13,6 +14,10 @@
     "android": {
       "package": "com.buenprecio.app",
       "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0b7a4b"
+      },
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
@@ -24,10 +29,19 @@
         {
           "locationWhenInUsePermission": "Buen Precio usa tu ubicación para mostrarte los productos y negocios más cercanos a ti."
         }
-      ]
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0b7a4b",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain"
+        }
+      ],
+      "@maplibre/maplibre-react-native"
     ],
     "extra": {
-      "googleClientId": "530153807375-biium9goisvc7odemmbh3vdstio5j3ea.apps.googleusercontent.com",
       "eas": {
         "projectId": "95fb696a-90e5-403a-8fac-fd8c738705cc"
       }

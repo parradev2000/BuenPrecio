@@ -42,6 +42,23 @@ export const COLORS = {
   neutralFg: '#475569',
 };
 
+export type ColorScheme = 'light' | 'dark';
+
+const DARK_NEUTRALS = {
+  bg: '#0b1220',
+  card: '#1e293b',
+  text: '#f1f5f9',
+  muted: '#94a3b8',
+  border: '#334155',
+};
+
+export function paletteFor(scheme: ColorScheme) {
+  if (scheme === 'dark') {
+    return { ...COLORS, ...DARK_NEUTRALS };
+  }
+  return COLORS;
+}
+
 export type BadgeTone = 'success' | 'warning' | 'danger' | 'neutral';
 
 export function badgeColors(tone: BadgeTone) {

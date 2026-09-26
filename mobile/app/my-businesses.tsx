@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Image, Platform, Pressable, Text, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { api } from '../src/api/client';
 import type { Business, Category } from '../src/api/types';
 import { Alert, Button, Card, EmptyState, Loading, Screen, TextField } from '../src/components/ui';
 import { useAuth } from '../src/context/AuthContext';
+import { useTheme } from '../src/context/ThemeContext';
 import { mediaUrl } from '../src/lib/format';
+import { MapPicker } from '../src/components/MapPicker';
 
 export default function MyBusinessesScreen() {
   const router = useRouter();
   const { session } = useAuth();
+  const { colors } = useTheme();
   const [items, setItems] = useState<Business[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -21,12 +25,14 @@ export default function MyBusinessesScreen() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [address, setAddress] = useState('');
-  const [phone, setPhone] = useState('');
+  const [phones, setPhones] = useState<string[]>(['']);
+  const [email, setEmail] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [showNewCat, setShowNewCat] = useState(false);
   const [newCatName, setNewCatName] = useState('');
   const [busy, setBusy] = useState(false);
   const [coords, setCoords] = useState<{ latitude?: number; longitude?: number }>({});
+  const [showMap, setShowMap] = useState(false);
   const [photoUrl, setPhotoUrl] = useState('');
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoUploading, setPhotoUploading] = useState(false);
@@ -56,12 +62,14 @@ export default function MyBusinessesScreen() {
     setName('');
     setDescription('');
     setAddress('');
-    setPhone('');
+    setPhones(['']);
+    setEmail('');
     setCategoryId('');
     setCoords({});
     setShowNewCat(false);
     setNewCatName('');
     setEditing(null);
+    setShowMap(false);
     setPhotoUrl('');
     setPhotoPreview(null);
     setPhotoUploading(false);
@@ -83,7 +91,8 @@ export default function MyBusinessesScreen() {
     setName(b.name);
     setDescription(b.description ?? '');
     setAddress(b.address ?? '');
-    setPhone(b.phone ?? '');
+    setPhones((b.phones?.length ? b.phones : b.phone ? [b.phone] : ['']).slice(0, 10));
+    setEmail(b.email ?? '');
     setCategoryId(b.categoryId ?? '');
     setCoords({ latitude: b.latitude ?? undefined, longitude: b.longitude ?? undefined });
     setShowNewCat(false);
@@ -101,7 +110,10 @@ export default function MyBusinessesScreen() {
       const body: Record<string, unknown> = { name };
       if (description || editing) body.description = description;
       if (address || editing) body.address = address;
-      if (phone || editing) body.phone = phone;
+      const cleanedPhones = phones.map((p) => p.trim()).filter(Boolean).slice(0, 10);
+      if (editing || cleanedPhones.length > 0) body.phones = cleanedPhones;
+      if (editing) body.email = email.trim() || null;
+      else if (email.trim()) body.email = email.trim();
       if (photoUrl.trim()) body.photoUrl = photoUrl.trim();
       else if (editing) body.photoUrl = null;
       if (categoryId) body.categoryId = categoryId;
@@ -179,30 +191,30 @@ export default function MyBusinessesScreen() {
       }
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [16, 9],
-        quality: 0.7,
+        allowsEditing: false,
+        quality: 0.9,
       });
       if (result.canceled) {
         return;
       }
       const asset = result.assets[0];
-      if (asset.fileSize != null && asset.fileSize > 5 * 1024 * 1024) {
-        setError('El archivo es demasiado grande (máximo 5 MB)');
-        return;
-      }
-      setPhotoPreview(asset.uri);
+      const manipulated = await ImageManipulator.manipulateAsync(
+        asset.uri,
+        [{ resize: { width: 1920 } }],
+        { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG },
+      );
+      setPhotoPreview(manipulated.uri);
       setPhotoUploading(true);
       setError(null);
       const form = new FormData();
       if (Platform.OS === 'web') {
-        const blob = await (await fetch(asset.uri)).blob();
-        form.append('file', blob, asset.fileName ?? 'negocio.jpg');
+        const blob = await (await fetch(manipulated.uri)).blob();
+        form.append('file', blob, 'negocio.jpg');
       } else {
         form.append('file', {
-          uri: asset.uri,
-          name: asset.fileName ?? 'negocio.jpg',
-          type: asset.mimeType ?? 'image/jpeg',
+          uri: manipulated.uri,
+          name: 'negocio.jpg',
+          type: 'image/jpeg',
         } as unknown as Blob);
       }
       const res = await api<{ url: string }>('/uploads', { method: 'POST', body: form, auth: true });
@@ -237,6 +249,7 @@ export default function MyBusinessesScreen() {
 
   return (
     <Screen>
+      <ScrollView contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
       {error && <Alert kind="error">{error}</Alert>}
       <Button
         title={showForm ? 'Cancelar' : '+ Nuevo negocio'}
@@ -246,33 +259,98 @@ export default function MyBusinessesScreen() {
 
       {showForm && (
         <Card className="mt-3">
-          <Text className="text-base font-bold text-ink">
+          <Text className="text-base font-bold text-ink dark:text-slate-100">
             {editing ? 'Editar negocio' : 'Nuevo negocio'}
           </Text>
           {photoUrl.trim() ? (
             <Image
               source={{ uri: mediaUrl(photoUrl) ?? '' }}
-              className="w-full rounded-[10px] border border-edge"
+              className="w-full rounded-[10px] border border-edge dark:border-slate-700"
               style={{ height: 140 }}
             />
           ) : null}
           <TextField label="Nombre *" value={name} onChangeText={setName} />
           <TextField label="Descripción" value={description} onChangeText={setDescription} maxLength={500} />
           <TextField label="Dirección" value={address} onChangeText={setAddress} />
+          <Text className="mt-1 text-[13px] font-semibold text-muted dark:text-slate-400">Teléfonos</Text>
+          {phones.map((value, index) => (
+            <View key={index} className="flex-row items-end gap-2">
+              <View className="flex-1">
+                <TextInput
+                  className="rounded-xl border border-edge dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base text-ink dark:text-slate-100"
+                  placeholderTextColor={colors.muted}
+                  value={value}
+                  onChangeText={(next) =>
+                    setPhones((prev) => prev.map((p, i) => (i === index ? next : p)))
+                  }
+                  maxLength={30}
+                  keyboardType="phone-pad"
+                  placeholder={`Teléfono ${index + 1}`}
+                />
+              </View>
+              {phones.length > 1 && (
+                <Pressable
+                  onPress={() => setPhones((prev) => prev.filter((_, i) => i !== index))}
+                  className="mb-3.5"
+                >
+                  <Text className="font-semibold text-red-600 dark:text-red-400">Quitar</Text>
+                </Pressable>
+              )}
+            </View>
+          ))}
+          {phones.length < 10 && (
+            <Pressable
+              onPress={() => setPhones((prev) => [...prev, ''])}
+              className="mb-2 self-start"
+            >
+              <Text className="font-semibold text-brand-700 dark:text-emerald-300">+ Otro teléfono</Text>
+            </Pressable>
+          )}
           <TextField
-            label="Teléfono"
-            value={phone}
-            onChangeText={setPhone}
-            maxLength={30}
-            keyboardType="phone-pad"
+            label="Correo (opcional)"
+            value={email}
+            onChangeText={setEmail}
+            maxLength={200}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            placeholder="negocio@correo.com"
           />
-          <Button title="Usar mi ubicación (GPS)" variant="secondary" onPress={() => void locateMe()} />
+          <View className="flex-row flex-wrap gap-2">
+            {Platform.OS !== 'web' && (
+              <Pressable
+                className={`self-start rounded-xl px-3.5 py-2.5 active:opacity-70 ${
+                  showMap ? 'bg-brand-50 dark:bg-emerald-950/60' : 'border border-edge dark:border-slate-700 bg-white dark:bg-slate-800'
+                }`}
+                onPress={() => setShowMap((v) => !v)}
+              >
+                <Text className={`font-bold ${showMap ? 'text-brand-700 dark:text-emerald-300' : 'text-brand-700 dark:text-emerald-300'}`}>
+                  {showMap ? 'Ocultar mapa' : 'Elegir en el mapa'}
+                </Text>
+              </Pressable>
+            )}
+            <Pressable
+              className="self-start rounded-xl border border-edge dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 active:opacity-70"
+              onPress={() => void locateMe()}
+            >
+              <Text className="font-bold text-brand-700 dark:text-emerald-300">Usar mi ubicación (GPS)</Text>
+            </Pressable>
+          </View>
+          {showMap && Platform.OS !== 'web' && (
+            <MapPicker
+              coords={coords}
+              onPick={(pick) => {
+                setAddress(pick.address);
+                setCoords({ latitude: pick.latitude, longitude: pick.longitude });
+                setShowMap(false);
+              }}
+            />
+          )}
           {(coords.latitude !== undefined || coords.longitude !== undefined) && (
-            <Text className="text-sm text-muted">
+            <Text className="text-sm text-muted dark:text-slate-400">
               Ubicación fijada ({coords.latitude?.toFixed(4)}, {coords.longitude?.toFixed(4)})
             </Text>
           )}
-          <Text className="mt-1 text-[13px] font-semibold text-muted">Foto del negocio</Text>
+          <Text className="mt-1 text-[13px] font-semibold text-muted dark:text-slate-400">Foto del negocio</Text>
           <View className="mb-1 gap-2.5">
             <Pressable
               className={`self-start rounded-xl bg-brand-600 px-3.5 py-2.5 active:opacity-70 ${
@@ -289,7 +367,7 @@ export default function MyBusinessesScreen() {
               <View className="flex-row items-center gap-3">
                 <Image
                   source={{ uri: photoPreview ?? mediaUrl(photoUrl) ?? '' }}
-                  className="rounded-[10px] border border-edge"
+                  className="rounded-[10px] border border-edge dark:border-slate-700"
                   style={{ width: 88, height: 66 }}
                 />
                 <Pressable
@@ -298,12 +376,12 @@ export default function MyBusinessesScreen() {
                     setPhotoPreview(null);
                   }}
                 >
-                  <Text className="font-semibold text-red-600">Quitar</Text>
+                  <Text className="font-semibold text-red-600 dark:text-red-400">Quitar</Text>
                 </Pressable>
               </View>
             ) : null}
           </View>
-          <Text className="mt-1 text-[13px] font-semibold text-muted">Tipo de negocio</Text>
+          <Text className="mt-1 text-[13px] font-semibold text-muted dark:text-slate-400">Tipo de negocio</Text>
           <View className="flex-row flex-wrap gap-2">
             {chipOptions.map((option) => {
               const active = categoryId === option.id;
@@ -311,11 +389,11 @@ export default function MyBusinessesScreen() {
                 <Pressable
                   key={option.id || 'none'}
                   className={`rounded-full border px-2.5 py-1.5 active:opacity-70 ${
-                    active ? 'border-brand-600 bg-brand-600' : 'border-edge bg-white'
+                    active ? 'border-brand-600 bg-brand-600' : 'border-edge dark:border-slate-700 bg-white dark:bg-slate-800'
                   }`}
                   onPress={() => setCategoryId(option.id)}
                 >
-                  <Text className={`text-[13px] ${active ? 'text-white' : 'text-muted'}`}>
+                  <Text className={`text-[13px] ${active ? 'text-white' : 'text-muted dark:text-slate-400'}`}>
                     {option.label}
                   </Text>
                 </Pressable>
@@ -323,14 +401,14 @@ export default function MyBusinessesScreen() {
             })}
             <Pressable
               className={`rounded-full border px-2.5 py-1.5 active:opacity-70 ${
-                showNewCat ? 'border-brand-600 bg-brand-600' : 'border-edge bg-white'
+                showNewCat ? 'border-brand-600 bg-brand-600' : 'border-edge dark:border-slate-700 bg-white dark:bg-slate-800'
               }`}
               onPress={() => {
                 setShowNewCat((v) => !v);
                 setNewCatName('');
               }}
             >
-              <Text className={`text-[13px] ${showNewCat ? 'text-white' : 'text-muted'}`}>+ Nueva</Text>
+              <Text className={`text-[13px] ${showNewCat ? 'text-white' : 'text-muted dark:text-slate-400'}`}>+ Nueva</Text>
             </Pressable>
           </View>
           {showNewCat && (
@@ -362,22 +440,19 @@ export default function MyBusinessesScreen() {
       ) : items.length === 0 ? (
         <EmptyState message="Aún no tienes negocios. ¡Crea el primero!" />
       ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(b) => b.id}
-          contentContainerStyle={{ paddingTop: 12, paddingBottom: 24 }}
-          renderItem={({ item }) => (
-            <View className="mb-2.5 gap-1 rounded-2xl border border-edge bg-white p-3.5">
+        <View className="pt-3">
+          {items.map((item) => (
+            <View key={item.id} className="mb-2.5 gap-1 rounded-2xl border border-edge dark:border-slate-700 bg-white dark:bg-slate-800 p-3.5">
               <View className="flex-row items-center justify-between">
-                <Text className="text-[17px] font-bold text-ink">{item.name}</Text>
+                <Text className="text-[17px] font-bold text-ink dark:text-slate-100">{item.name}</Text>
                 <View
                   className={`rounded-full px-2.5 py-0.5 ${
-                    item.active ? 'bg-brand-50' : 'bg-red-50'
+                    item.active ? 'bg-brand-50 dark:bg-emerald-950/60' : 'bg-red-50 dark:bg-red-950/60'
                   }`}
                 >
                   <Text
                     className={`text-xs font-semibold ${
-                      item.active ? 'text-brand-700' : 'text-red-700'
+                      item.active ? 'text-brand-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'
                     }`}
                   >
                     {item.active ? 'activo' : 'inactivo'}
@@ -387,14 +462,22 @@ export default function MyBusinessesScreen() {
               {item.photoUrl ? (
                 <Image
                   source={{ uri: mediaUrl(item.photoUrl) ?? '' }}
-                  className="w-full rounded-[10px] border border-edge"
+                  className="w-full rounded-[10px] border border-edge dark:border-slate-700"
                   style={{ height: 120 }}
                 />
               ) : null}
-              {item.description ? <Text className="text-muted">{item.description}</Text> : null}
-              {item.address ? <Text className="text-muted">{item.address}</Text> : null}
-              {item.phone ? <Text className="text-muted">☎️ {item.phone}</Text> : null}
-              <Text className="text-muted">
+              {item.description ? <Text className="text-muted dark:text-slate-400">{item.description}</Text> : null}
+              {item.address ? <Text className="text-muted dark:text-slate-400">{item.address}</Text> : null}
+              {item.phones?.length
+                ? item.phones.map((phone) => (
+                    <Text key={phone} className="text-muted dark:text-slate-400">
+                      ☎️ {phone}
+                    </Text>
+                  ))
+                : item.phone
+                  ? <Text className="text-muted dark:text-slate-400">☎️ {item.phone}</Text>
+                  : null}
+              <Text className="text-muted dark:text-slate-400">
                 {item.itemsCount ?? 0} producto{item.itemsCount === 1 ? '' : 's'}
               </Text>
               <View className="mt-2 flex-row flex-wrap gap-2">
@@ -408,21 +491,22 @@ export default function MyBusinessesScreen() {
                   className="rounded-lg px-3 py-2 active:opacity-70"
                   onPress={() => startEdit(item)}
                 >
-                  <Text className="font-semibold text-muted">Editar</Text>
+                  <Text className="font-semibold text-muted dark:text-slate-400">Editar</Text>
                 </Pressable>
                 <Pressable
                   className="rounded-lg px-3 py-2 active:opacity-70"
                   onPress={() => void toggleActive(item)}
                 >
-                  <Text className="font-semibold text-muted">
+                  <Text className="font-semibold text-muted dark:text-slate-400">
                     {item.active ? 'Desactivar' : 'Activar'}
                   </Text>
                 </Pressable>
               </View>
             </View>
-          )}
-        />
+          ))}
+        </View>
       )}
+      </ScrollView>
     </Screen>
   );
 }

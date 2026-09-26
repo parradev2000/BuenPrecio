@@ -16,6 +16,10 @@ export type CatalogBusiness = {
   categoryId: string | null;
   categoryName: string | null;
   itemsCount: number;
+  phones?: string[];
+  email?: string | null;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 export type PublicItem = {
@@ -58,6 +62,7 @@ export type Business = {
   description: string | null;
   address: string | null;
   phone: string | null;
+  email: string | null;
   photoUrl: string | null;
   categoryId: string | null;
   categoryName: string | null;
@@ -65,6 +70,7 @@ export type Business = {
   longitude: number | null;
   active: boolean;
   itemsCount?: number;
+  phones?: string[];
 };
 
 export type BusinessItem = {

@@ -40,7 +40,7 @@ export default function ForgotPasswordScreen() {
         ) : (
           <>
             {error && <Alert kind="error">{error}</Alert>}
-            <Text className="mb-3 text-sm text-muted">
+            <Text className="mb-3 text-sm text-muted dark:text-slate-400">
               Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva.
             </Text>
             <TextField
@@ -55,7 +55,7 @@ export default function ForgotPasswordScreen() {
           </>
         )}
         <TouchableOpacity onPress={() => router.replace('/login')} className="mt-4 items-center">
-          <Text className="font-semibold text-brand-700">Volver a entrar</Text>
+          <Text className="font-semibold text-brand-700 dark:text-emerald-300">Volver a entrar</Text>
         </TouchableOpacity>
       </ScrollView>
     </Screen>
