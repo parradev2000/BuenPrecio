@@ -25,7 +25,7 @@ import { uploadRoutes } from './routes/uploads.js';
 const SPA_DIR = resolve(process.cwd(), env.SPA_DIR ?? '../web/dist');
 
 export async function buildApp() {
-  const app = Fastify({ logger: env.NODE_ENV !== 'test' });
+  const app = Fastify({ logger: env.NODE_ENV !== 'test', bodyLimit: 6 * 1024 * 1024 });
 
   await app.register(cors, {
     origin: true,
@@ -33,6 +33,16 @@ export async function buildApp() {
   });
   await app.register(jwt, { secret: env.JWT_SECRET });
   await app.register(multipart, { limits: { fileSize: 4 * 1024 * 1024, files: 1 } });
+  app.addContentTypeParser(
+    /^image\/(jpeg|png|webp|gif)$/,
+    { parseAs: 'buffer' },
+    (_request, body, done) => done(null, body),
+  );
+  app.addContentTypeParser(
+    'application/octet-stream',
+    { parseAs: 'buffer' },
+    (_request, body, done) => done(null, body),
+  );
   await mkdir(UPLOADS_DIR, { recursive: true });
   await app.register(fastifyStatic, { root: UPLOADS_DIR, prefix: '/uploads/' });
 

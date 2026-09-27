@@ -82,4 +82,57 @@ describe('subida de fotos', () => {
     expect(res.statusCode).toBe(400);
     expect(res.json().message).toBe('Solo se permiten imágenes (JPEG, PNG, WebP o GIF)');
   });
+
+  it('acepta body crudo con content-type de imagen', async () => {
+    const reg = await app.inject({
+      method: 'POST',
+      url: `${BASE}/auth/register`,
+      payload: { name: 'Luis', email: 'luis@ejemplo.com', password: 'secreta123' },
+    });
+    const token = reg.json().accessToken as string;
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `${BASE}/uploads`,
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'image/jpeg' },
+      payload: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]),
+    });
+    expect(res.statusCode).toBe(201);
+    const { name, url } = res.json() as { name: string; url: string };
+    expect(name).toMatch(/^[0-9a-f-]{36}\.jpg$/);
+    expect(url).toContain(`/uploads/${name}`);
+
+    const get = await app.inject({ method: 'GET', url: `/uploads/${name}` });
+    expect(get.statusCode).toBe(200);
+    expect(get.headers['content-type']).toContain('image/jpeg');
+
+    await rm(join(UPLOADS_DIR, name));
+  });
+
+  it('rechaza body crudo que no es imagen', async () => {
+    const reg = await app.inject({
+      method: 'POST',
+      url: `${BASE}/auth/register`,
+      payload: { name: 'Luis', email: 'luis@ejemplo.com', password: 'secreta123' },
+    });
+    const token = reg.json().accessToken as string;
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `${BASE}/uploads`,
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'text/plain' },
+      payload: Buffer.from('hola'),
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('exige sesión también en body crudo', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: `${BASE}/uploads`,
+      headers: { 'content-type': 'image/jpeg' },
+      payload: Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+    });
+    expect(res.statusCode).toBe(401);
+  });
 });
