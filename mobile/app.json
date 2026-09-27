@@ -7,23 +7,28 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "buenprecio",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": false
     },
     "android": {
       "package": "com.buenprecio.app",
-      "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0b7a4b"
       },
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION"
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.READ_MEDIA_IMAGES"
       ]
     },
     "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Buen Precio accede a tu galería para subir fotos de tus productos y negocios."
+        }
+      ],
       [
         "expo-location",
         {
@@ -39,7 +44,8 @@
           "resizeMode": "contain"
         }
       ],
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      "expo-router"
     ],
     "extra": {
       "eas": {

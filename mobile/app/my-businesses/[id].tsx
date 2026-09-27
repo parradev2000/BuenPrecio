@@ -3,11 +3,13 @@ import { Image, Platform, Pressable, ScrollView, Text, View } from 'react-native
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
+import { File } from 'expo-file-system';
 import { api } from '../../src/api/client';
 import type { Business, BusinessItem, ItemType, ProductCategory } from '../../src/api/types';
 import { Alert, Button, Card, EmptyState, Loading, Screen, TextField } from '../../src/components/ui';
 import { useAuth } from '../../src/context/AuthContext';
 import { formatPrice, mediaUrl } from '../../src/lib/format';
+import { withTimeout } from '../../src/lib/withTimeout';
 import { PhotoLightbox } from '../../src/components/PhotoLightbox';
 
 const ITEM_UNITS = ['unidad', 'kg', 'litro', 'paquete'] as const;
@@ -147,40 +149,60 @@ export default function BusinessItemsScreen() {
 
   async function pickPhoto() {
     try {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) {
-        setError('Necesitas permitir el acceso a la galería para subir fotos');
-        return;
+      if (Platform.OS !== 'android') {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!perm.granted) {
+          setError('Necesitas permitir el acceso a la galería para subir fotos');
+          return;
+        }
       }
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: false,
-        quality: 0.9,
-      });
-      if (result.canceled) {
+      const result = await withTimeout(
+        ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          allowsEditing: false,
+          quality: 0.9,
+        }),
+        120000,
+        'No se pudo abrir la galería (timeout)',
+      );
+      if (result.canceled || !result.assets?.length) {
+        setError('No se seleccionó ninguna foto');
         return;
       }
       const asset = result.assets[0];
-      const manipulated = await ImageManipulator.manipulateAsync(
-        asset.uri,
-        [{ resize: { width: 1920 } }],
-        { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG },
-      );
-      setPhotoPreview(manipulated.uri);
+      let upload: { uri: string; name: string; type: string };
+      try {
+        const manipulated = await withTimeout(
+          ImageManipulator.manipulateAsync(
+            asset.uri,
+            [{ resize: { width: 1920 } }],
+            { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG },
+          ),
+          8000,
+          'No se pudo procesar la imagen',
+        );
+        upload = { uri: manipulated.uri, name: 'producto.jpg', type: 'image/jpeg' };
+      } catch {
+        upload = { uri: asset.uri, name: asset.fileName ?? 'producto.jpg', type: asset.mimeType ?? 'image/jpeg' };
+      }
+      setPhotoPreview(upload.uri);
       setPhotoUploading(true);
       setError(null);
-      const form = new FormData();
-      if (Platform.OS === 'web') {
-        const blob = await (await fetch(manipulated.uri)).blob();
-        form.append('file', blob, 'producto.jpg');
-      } else {
-        form.append('file', {
-          uri: manipulated.uri,
-          name: 'producto.jpg',
-          type: 'image/jpeg',
-        } as unknown as Blob);
+      const body = new Uint8Array(
+        Platform.OS === 'web'
+          ? await (await fetch(upload.uri)).arrayBuffer()
+          : await new File(upload.uri).arrayBuffer(),
+      );
+      const res = await api<{ url: string }>('/uploads', {
+        method: 'POST',
+        body,
+        contentType: upload.type,
+        auth: true,
+        timeout: 45000,
+      });
+      if (!res.url || !/^(https?:\/\/|\/)/i.test(res.url)) {
+        throw new Error('El servidor no devolvió una URL de foto válida');
       }
-      const res = await api<{ url: string }>('/uploads', { method: 'POST', body: form, auth: true });
       setPhotoUrl(res.url);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo subir la foto');
