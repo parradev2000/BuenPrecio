@@ -6,4 +6,4 @@ Disallow: /mis-negocios
 Disallow: /admin
 Disallow: /dashboard
 
-Sitemap: https://buenprecio.onrender.com/sitemap.xml
+Sitemap: https://buenprecio.vercel.app/sitemap.xml

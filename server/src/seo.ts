@@ -4,7 +4,7 @@ import { db } from './db.js';
 import { env } from './env.js';
 import { businesses, businessItems, categories } from './schema.js';
 
-export const SITE_URL = env.SITE_URL ?? 'https://buenprecio.onrender.com';
+export const SITE_URL = env.SITE_URL ?? 'https://buenprecio.vercel.app';
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
 const MAX_BODY_LINKS = 200;
 
