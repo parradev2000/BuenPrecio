@@ -1,0 +1,86 @@
+import cors from '@fastify/cors';
+import jwt from '@fastify/jwt';
+import multipart from '@fastify/multipart';
+import fastifyStatic from '@fastify/static';
+import { existsSync, readFileSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { sql } from 'drizzle-orm';
+import type { FastifyError } from 'fastify';
+import Fastify from 'fastify';
+import { CURRENCY, ROLE_NAMES } from '@buenprecio/shared';
+import { checkDbConnection, db } from './db.js';
+import { env } from './env.js';
+import { buildSitemapXml, injectSeo, seoViewForUrl } from './seo.js';
+import { UPLOADS_DIR } from './uploads.js';
+import { catalogRoutes } from './routes/catalog.js';
+import { authRoutes } from './routes/auth.js';
+import { producerRoutes } from './routes/producer.js';
+import { adminRoutes } from './routes/admin.js';
+import { categoryRoutes } from './routes/categories.js';
+import { productCategoryRoutes } from './routes/product-categories.js';
+import { businessRoutes } from './routes/businesses.js';
+import { uploadRoutes } from './routes/uploads.js';
+
+const SPA_DIR = resolve(process.cwd(), '../web/dist');
+
+export async function buildApp() {
+  const app = Fastify({ logger: env.NODE_ENV !== 'test' });
+
+  await app.register(cors, { origin: true });
+  await app.register(jwt, { secret: env.JWT_SECRET });
+  await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
+  await mkdir(UPLOADS_DIR, { recursive: true });
+  await app.register(fastifyStatic, { root: UPLOADS_DIR, prefix: '/uploads/' });
+
+  app.setErrorHandler((error: FastifyError, request, reply) => {
+    const status = error.statusCode ?? 500;
+    if (status === 413 || error.code === 'FST_REQ_FILE_TOO_LARGE') {
+      return reply.code(413).send({ message: 'El archivo es demasiado grande (máximo 5 MB)' });
+    }
+    request.log.error(error);
+    return reply.code(status).send({ message: error.message ?? 'Error inesperado' });
+  });
+
+  app.get('/health', async () => {
+    await checkDbConnection();
+    return { status: 'ok' };
+  });
+
+  app.get('/meta', async () => {
+    const [{ now }] = await db.execute(sql`select now() as now`);
+    return { roles: ROLE_NAMES, currency: CURRENCY, dbTime: now };
+  });
+
+  app.get('/sitemap.xml', async (_request, reply) => {
+    const xml = await buildSitemapXml();
+    return reply
+      .header('content-type', 'application/xml; charset=utf-8')
+      .header('cache-control', 'public, max-age=3600')
+      .send(xml);
+  });
+
+  await app.register(authRoutes, { prefix: '/api/v1' });
+  await app.register(catalogRoutes, { prefix: '/api/v1' });
+  await app.register(producerRoutes, { prefix: '/api/v1' });
+  await app.register(adminRoutes, { prefix: '/api/v1' });
+  await app.register(categoryRoutes, { prefix: '/api/v1' });
+  await app.register(productCategoryRoutes, { prefix: '/api/v1' });
+  await app.register(businessRoutes, { prefix: '/api/v1' });
+  await app.register(uploadRoutes, { prefix: '/api/v1' });
+
+  if (env.NODE_ENV === 'production' && existsSync(SPA_DIR)) {
+    const indexHtml = readFileSync(resolve(SPA_DIR, 'index.html'), 'utf8');
+    await app.register(fastifyStatic, { root: SPA_DIR, prefix: '/', decorateReply: false });
+    app.setNotFoundHandler(async (request, reply) => {
+      if (request.url.startsWith('/api/') || request.url.startsWith('/uploads/')) {
+        return reply.code(404).send({ message: 'Not found' });
+      }
+      const view = await seoViewForUrl(request.url);
+      reply.code(view.status ?? 200).type('text/html');
+      return reply.send(injectSeo(indexHtml, view));
+    });
+  }
+
+  return app;
+}
