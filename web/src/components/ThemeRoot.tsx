@@ -7,11 +7,14 @@ import { Router } from '../App';
 import { useTheme } from '../context/ThemeContext';
 import { antdThemeFor } from '../theme';
 
+const prefersReducedMotion =
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export function ThemeRoot() {
   const { scheme } = useTheme();
   return (
     <StyleProvider layer>
-      <ConfigProvider locale={esES} theme={antdThemeFor(scheme)}>
+      <ConfigProvider locale={esES} theme={antdThemeFor(scheme, prefersReducedMotion)}>
         <AntApp>
           <BrowserRouter>
             <AuthProvider>

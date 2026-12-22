@@ -83,9 +83,18 @@ const LIGHT_ANTD_THEME: ThemeConfig = {
 
 export const antdTheme = LIGHT_ANTD_THEME;
 
-export function antdThemeFor(scheme: ColorScheme): ThemeConfig {
+export function antdThemeFor(scheme: ColorScheme, reducedMotion = false): ThemeConfig {
   if (scheme !== 'dark') {
-    return LIGHT_ANTD_THEME;
+    if (!reducedMotion) {
+      return LIGHT_ANTD_THEME;
+    }
+    return {
+      ...LIGHT_ANTD_THEME,
+      token: {
+        ...LIGHT_ANTD_THEME.token,
+        motion: false,
+      },
+    };
   }
   return {
     algorithm: theme.darkAlgorithm,
@@ -100,6 +109,7 @@ export function antdThemeFor(scheme: ColorScheme): ThemeConfig {
       borderRadius: 10,
       fontFamily: FONT_FAMILY,
       fontSize: 14,
+      motion: !reducedMotion,
     },
     components: {
       Layout: {
