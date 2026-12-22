@@ -7,6 +7,7 @@
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
     "seed:admin": "tsx src/seed/admin.ts",
+    "seed:demo": "tsx src/seed/demo.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src test --max-warnings=0",
     "db:generate": "drizzle-kit generate",
