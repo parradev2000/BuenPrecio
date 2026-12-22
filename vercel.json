@@ -9,6 +9,7 @@
     }
   },
   "routes": [
+    { "src": "/sitemap.xml", "dest": "/api/vercel" },
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "/api/vercel" }
   ]
