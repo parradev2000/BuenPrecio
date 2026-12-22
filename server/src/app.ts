@@ -11,7 +11,7 @@ import Fastify from 'fastify';
 import { CURRENCY, ROLE_NAMES } from '@buenprecio/shared';
 import { checkDbConnection, db } from './db.js';
 import { env } from './env.js';
-import { injectSeo, seoViewForUrl } from './seo.js';
+import { buildSitemapXml, injectSeo, seoViewForUrl } from './seo.js';
 import { UPLOADS_DIR } from './uploads.js';
 import { catalogRoutes } from './routes/catalog.js';
 import { authRoutes } from './routes/auth.js';
@@ -65,6 +65,14 @@ export async function buildApp() {
     return { roles: ROLE_NAMES, currency: CURRENCY, dbTime: now };
   });
 
+  app.get('/sitemap.xml', async (_request, reply) => {
+    const xml = await buildSitemapXml();
+    return reply
+      .header('content-type', 'application/xml; charset=utf-8')
+      .header('cache-control', 'public, max-age=3600')
+      .send(xml);
+  });
+
   await app.register(authRoutes, { prefix: '/api/v1' });
   await app.register(catalogRoutes, { prefix: '/api/v1' });
   await app.register(producerRoutes, { prefix: '/api/v1' });
@@ -82,7 +90,7 @@ export async function buildApp() {
         return reply.code(404).send({ message: 'Not found' });
       }
       const view = await seoViewForUrl(request.url);
-      reply.type('text/html');
+      reply.code(view.status ?? 200).type('text/html');
       return reply.send(injectSeo(indexHtml, view));
     });
   }
