@@ -5,7 +5,8 @@
   "outputDirectory": "web/dist",
   "functions": {
     "api/vercel.ts": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "api/_static/**"
     }
   },
   "routes": [

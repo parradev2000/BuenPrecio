@@ -189,19 +189,29 @@ export async function businessRoutes(app: FastifyInstance) {
     if (parsed.data.email !== undefined) {
       values.email = parsed.data.email?.trim() || null;
     }
-    const [updated] = await db
-      .update(businesses)
-      .set({ ...values, updatedAt: new Date() })
-      .where(eq(businesses.id, business.id))
-      .returning();
-    if (phones !== undefined) {
-      await db.delete(businessPhones).where(eq(businessPhones.businessId, business.id));
-      if (phones.length > 0) {
-        await db.insert(businessPhones).values(
-          phones.map((phone, index) => ({ businessId: business.id, phone, position: index })),
-        );
+    // Una sola transacción y bloqueo de la fila: dos ediciones del mismo negocio
+    // no pueden mezclar sus listas de teléfonos.
+    const updated = await db.transaction(async (tx) => {
+      await tx
+        .select({ id: businesses.id })
+        .from(businesses)
+        .where(eq(businesses.id, business.id))
+        .for('update');
+      const [row] = await tx
+        .update(businesses)
+        .set({ ...values, updatedAt: new Date() })
+        .where(eq(businesses.id, business.id))
+        .returning();
+      if (phones !== undefined) {
+        await tx.delete(businessPhones).where(eq(businessPhones.businessId, business.id));
+        if (phones.length > 0) {
+          await tx.insert(businessPhones).values(
+            phones.map((phone, index) => ({ businessId: business.id, phone, position: index })),
+          );
+        }
       }
-    }
+      return row;
+    });
     return { business: updated };
   });
 

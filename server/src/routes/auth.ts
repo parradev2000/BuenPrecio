@@ -78,6 +78,11 @@ export async function authRoutes(app: FastifyInstance) {
     }
     const email = claims.email.toLowerCase();
     let user = await db.query.users.findFirst({ where: eq(users.email, email) });
+    // No vinculamos una cuenta con contraseña solo por el correo: quien controle
+    // el token de Google no debe entrar a una cuenta que no creó con Google.
+    if (user && user.passwordHash) {
+      return sendError(reply, 409, 'Ya existe una cuenta con este correo. Entra con tu contraseña.');
+    }
     if (!user) {
       [user] = await db
         .insert(users)
@@ -186,10 +191,8 @@ export async function authRoutes(app: FastifyInstance) {
       where: eq(users.email, parsed.data.email.toLowerCase()),
     });
     if (user && user.status === 'active') {
-      await db
-        .update(passwordResets)
-        .set({ usedAt: new Date() })
-        .where(and(eq(passwordResets.userId, user.id), isNull(passwordResets.usedAt)));
+      // No invalidamos los enlaces anteriores: cualquiera que sepa el correo
+      // podría dejarte sin enlace válido pidiendo otro. Cada token es de un solo uso.
       const token = generateResetToken();
       await db.insert(passwordResets).values({
         userId: user.id,
@@ -216,11 +219,20 @@ export async function authRoutes(app: FastifyInstance) {
     if (reset.user.status !== 'active') {
       return sendError(reply, 403, 'Tu cuenta está suspendida');
     }
+    // Consumimos el token antes de cambiar la contraseña y de forma atómica:
+    // dos solicitudes con el mismo enlace no pueden cambiarla dos veces.
+    const [consumed] = await db
+      .update(passwordResets)
+      .set({ usedAt: new Date() })
+      .where(and(eq(passwordResets.id, reset.id), isNull(passwordResets.usedAt)))
+      .returning();
+    if (!consumed) {
+      return sendError(reply, 400, 'El enlace de restablecimiento no es válido o ha expirado');
+    }
     await db
       .update(users)
       .set({ passwordHash: await hashPassword(parsed.data.password), updatedAt: new Date() })
       .where(eq(users.id, reset.userId));
-    await db.update(passwordResets).set({ usedAt: new Date() }).where(eq(passwordResets.id, reset.id));
     await db
       .update(refreshTokens)
       .set({ revokedAt: new Date() })

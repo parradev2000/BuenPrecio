@@ -10,7 +10,9 @@ export async function sendPasswordResetEmail(to: string, name: string, token: st
   if (!isSmtpConfigured()) {
     throw new Error('SMTP no está configurado');
   }
-  const resetUrl = `${SITE_URL}/restablecer-contrasena?token=${encodeURIComponent(token)}`;
+  // El token va en el fragmento (#) de la URL: el navegador no lo envía al
+  // servidor, así que no queda en los registros de la API.
+  const resetUrl = `${SITE_URL}/restablecer-contrasena#token=${encodeURIComponent(token)}`;
   const transporter = createTransport({
     host: env.SMTP_HOST,
     port: env.SMTP_PORT ?? 587,

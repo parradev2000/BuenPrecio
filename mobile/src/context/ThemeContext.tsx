@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, useColorScheme, View } from 'react-native';
 import { File, Paths } from 'expo-file-system';
+import { colorScheme } from 'nativewind';
 import { paletteFor, type ColorScheme } from '../lib/format';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
@@ -68,6 +69,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       mounted = false;
     };
   }, []);
+
+  // NativeWind resuelve los estilos `dark:` con su propio esquema, no con la
+  // clase del View padre; hay que indicárselo para que las pantallas cambien.
+  useEffect(() => {
+    colorScheme.set(preference);
+  }, [preference]);
 
   const scheme: ColorScheme =
     preference === 'system' ? (osScheme === 'dark' ? 'dark' : 'light') : preference;

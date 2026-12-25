@@ -144,8 +144,8 @@ export function BusinessItemsPage() {
   }
 
   async function uploadPhoto(file: File) {
-    if (file.size > 5 * 1024 * 1024) {
-      setFormError('El archivo es demasiado grande (máximo 5 MB)');
+    if (file.size > 4 * 1024 * 1024) {
+      setFormError('El archivo es demasiado grande (máximo 4 MB)');
       return;
     }
     const body = new FormData();

@@ -8,7 +8,7 @@ import { put } from '@vercel/blob';
 import type { FastifyInstance } from 'fastify';
 import { authenticate } from '../middleware/auth.js';
 import { sendError } from '../lib/errors.js';
-import { BLOB_TOKEN, USE_BLOB, UPLOADS_DIR } from '../uploads.js';
+import { LOCAL_UPLOADS_ENABLED, USE_BLOB, UPLOADS_DIR } from '../uploads.js';
 
 const pump = promisify(pipeline);
 
@@ -38,13 +38,16 @@ export async function uploadRoutes(app: FastifyInstance) {
         return sendError(reply, 413, 'La imagen supera el tamaño máximo (4 MB)');
       }
       const name = `${randomUUID()}.${ext}`;
-      if (USE_BLOB || BLOB_TOKEN) {
+      if (USE_BLOB) {
         const blob = await put(`uploads/${name}`, Readable.from(buffer), {
           access: 'public',
           contentType: mime,
           addRandomSuffix: false,
         });
         return reply.code(201).send({ url: String(blob.url), name });
+      }
+      if (!LOCAL_UPLOADS_ENABLED) {
+        return sendError(reply, 503, 'Las fotos necesitan almacenamiento configurado (Vercel Blob)');
       }
       await mkdir(UPLOADS_DIR, { recursive: true });
       const filePath = join(UPLOADS_DIR, name);
@@ -61,13 +64,16 @@ export async function uploadRoutes(app: FastifyInstance) {
       return sendError(reply, 400, 'Solo se permiten imágenes (JPEG, PNG, WebP o GIF)');
     }
     const name = `${randomUUID()}.${ext}`;
-    if (USE_BLOB || BLOB_TOKEN) {
+    if (USE_BLOB) {
       const blob = await put(`uploads/${name}`, data.file, {
         access: 'public',
         contentType: data.mimetype,
         addRandomSuffix: false,
       });
       return reply.code(201).send({ url: String(blob.url), name });
+    }
+    if (!LOCAL_UPLOADS_ENABLED) {
+      return sendError(reply, 503, 'Las fotos necesitan almacenamiento configurado (Vercel Blob)');
     }
     await mkdir(UPLOADS_DIR, { recursive: true });
     const filePath = join(UPLOADS_DIR, name);

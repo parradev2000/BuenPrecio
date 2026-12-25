@@ -13,7 +13,11 @@ export function ResetPasswordPage() {
     description: 'Elige una nueva contraseña para tu cuenta de Buen Precio.',
   });
   const [searchParams] = useSearchParams();
-  const token = searchParams.get('token') ?? '';
+  // El correo trae el token en el fragmento (#token=...), que no llega al
+  // servidor ni a sus registros. Aceptamos también ?token= por enlaces viejos.
+  const hashParams =
+    typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const token = hashParams.get('token') ?? searchParams.get('token') ?? '';
   const navigate = useNavigate();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');

@@ -49,14 +49,8 @@ export function Router() {
             </GuestOnly>
           }
         />
-        <Route
-          path="/restablecer-contrasena"
-          element={
-            <GuestOnly>
-              <ResetPasswordPage />
-            </GuestOnly>
-          }
-        />
+        {/* Sin GuestOnly: una sesión guardada no debe impedir usar el enlace. */}
+        <Route path="/restablecer-contrasena" element={<ResetPasswordPage />} />
         <Route
           path="/mi-cuenta"
           element={
