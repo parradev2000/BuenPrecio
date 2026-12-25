@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Link, useRouter } from 'expo-router';
 import { api } from '../src/api/client';
 import type { Application } from '../src/api/types';
 import { Alert, Button, Card, Loading, Screen, TextField } from '../src/components/ui';
 import { useAuth } from '../src/context/AuthContext';
+import { useTheme, type ThemePreference } from '../src/context/ThemeContext';
 
 const STATUS_LABEL: Record<string, string> = {
   pending: 'En revisión',
@@ -12,9 +13,16 @@ const STATUS_LABEL: Record<string, string> = {
   rejected: 'Rechazada',
 };
 
+const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: 'light', label: 'Claro' },
+  { value: 'dark', label: 'Oscuro' },
+  { value: 'system', label: 'Sistema' },
+];
+
 export default function AccountScreen() {
   const router = useRouter();
   const { session, logout } = useAuth();
+  const { preference, setPreference } = useTheme();
   const [application, setApplication] = useState<Application | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -92,19 +100,48 @@ export default function AccountScreen() {
     <Screen>
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
         <Card className="mb-3">
-          <Text className="text-lg font-bold text-ink">{session.user.name}</Text>
-          <Text className="text-sm text-muted">{session.user.email}</Text>
-          <View className="self-start rounded-full bg-brand-50 px-3 py-1">
-            <Text className="text-[13px] font-bold text-brand-700">{roleLabel}</Text>
+          <Text className="text-lg font-bold text-ink dark:text-slate-100">{session.user.name}</Text>
+          <Text className="text-sm text-muted dark:text-slate-400">{session.user.email}</Text>
+          <View className="self-start rounded-full bg-brand-50 dark:bg-emerald-950/60 px-3 py-1">
+            <Text className="text-[13px] font-bold text-brand-700 dark:text-emerald-300">{roleLabel}</Text>
           </View>
         </Card>
 
         {error && <Alert kind="error">{error}</Alert>}
 
+        <Card className="mb-3">
+          <Text className="text-base font-bold text-ink dark:text-slate-100">Tema</Text>
+          <Text className="text-sm text-muted dark:text-slate-400">
+            Claro, oscuro o según el sistema.
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {THEME_OPTIONS.map((option) => {
+              const active = preference === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  className={`rounded-full border px-2.5 py-1.5 active:opacity-70 ${
+                    active ? 'border-brand-600 bg-brand-600' : 'border-edge dark:border-slate-700 bg-white dark:bg-slate-800'
+                  }`}
+                  onPress={() => setPreference(option.value)}
+                >
+                  <Text
+                    className={`text-[13px] font-semibold ${
+                      active ? 'text-white' : 'text-muted dark:text-slate-400'
+                    }`}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Card>
+
         {session.user.role === 'consumidor' && (
           <Card className="mb-3">
-            <Text className="text-base font-bold text-ink">Ser productor</Text>
-            <Text className="text-sm text-muted">
+            <Text className="text-base font-bold text-ink dark:text-slate-100">Ser productor</Text>
+            <Text className="text-sm text-muted dark:text-slate-400">
               Publica y gestiona tus negocios y su catálogo. Un administrador revisará tu solicitud.
             </Text>
             {application === undefined && <Loading />}
@@ -117,12 +154,12 @@ export default function AccountScreen() {
             )}
             {application !== null && application !== undefined && (
               <>
-                <Text className="text-sm text-muted">Estado: {STATUS_LABEL[application.status]}</Text>
+                <Text className="text-sm text-muted dark:text-slate-400">Estado: {STATUS_LABEL[application.status]}</Text>
                 {application.status === 'rejected' && (
                   <Button title="Volver a solicitar" onPress={() => void requestProducer()} disabled={busy} />
                 )}
                 {application.status === 'approved' && (
-                  <Text className="text-sm text-muted">
+                  <Text className="text-sm text-muted dark:text-slate-400">
                     Ya eres productor. Ve a <Link href="/my-businesses">Mis negocios</Link>.
                   </Text>
                 )}
@@ -133,35 +170,26 @@ export default function AccountScreen() {
 
         {session.user.role === 'administrador' && (
           <Card className="mb-3">
-            <Text className="text-base font-bold text-ink">Administración</Text>
-            <Text className="text-sm text-muted">Solicitudes, usuarios y negocios.</Text>
+            <Text className="text-base font-bold text-ink dark:text-slate-100">Administración</Text>
+            <Text className="text-sm text-muted dark:text-slate-400">Solicitudes, usuarios y negocios.</Text>
             <Button title="Abrir panel de administración" onPress={() => router.push('/admin')} />
           </Card>
         )}
 
         {session.user.role === 'productor' && (
-          <Text className="mb-3 text-sm text-muted">
+          <Text className="mb-3 text-sm text-muted dark:text-slate-400">
             Gestiona tus negocios en <Link href="/my-businesses">Mis negocios</Link>.
           </Text>
         )}
 
         <Card className="mb-3">
-          <Text className="text-base font-bold text-ink">Servidor</Text>
-          <Text className="text-sm text-muted">
-            ¿La app no se conecta? Cambia aquí la dirección de la API (por si cambió la IP de tu red)
-            sin recompilar.
-          </Text>
-          <Button title="Configurar servidor" onPress={() => router.push('/servidor')} />
-        </Card>
-
-        <Card className="mb-3">
-          <Text className="text-base font-bold text-ink">Contáctanos</Text>
-          <Text className="text-sm text-muted">Información del desarrollador y dueño de la aplicación.</Text>
+          <Text className="text-base font-bold text-ink dark:text-slate-100">Contáctanos</Text>
+          <Text className="text-sm text-muted dark:text-slate-400">Información del desarrollador y dueño de la aplicación.</Text>
           <Button variant="secondary" title="Ver contacto" onPress={() => router.push('/contact')} />
         </Card>
 
         <Card className="mb-3">
-          <Text className="text-base font-bold text-ink">Cambiar contraseña</Text>
+          <Text className="text-base font-bold text-ink dark:text-slate-100">Cambiar contraseña</Text>
           {pwMessage && <Alert kind="success">{pwMessage}</Alert>}
           {pwError && <Alert kind="error">{pwError}</Alert>}
           <TextField

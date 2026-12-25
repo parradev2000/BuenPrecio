@@ -1,5 +1,5 @@
 import { CURRENCY } from '@buenprecio/shared';
-import { getApiBase } from '../config';
+import { API_BASE } from '../config';
 
 export function formatPrice(price: number) {
   return `${CURRENCY.symbol}${price.toLocaleString('es-CU')}`;
@@ -16,7 +16,7 @@ export function mediaUrl(value: string | null | undefined): string | null {
   if (!value) return null;
   if (/^https?:\/\//i.test(value)) return value;
   if (value.startsWith('/')) {
-    const origin = getApiBase().replace(/\/api\/v1\/?$/, '');
+    const origin = API_BASE.replace(/\/api\/v1\/?$/, '');
     return `${origin}${value}`;
   }
   return null;
@@ -41,6 +41,23 @@ export const COLORS = {
   neutralBg: '#f1f5f9',
   neutralFg: '#475569',
 };
+
+export type ColorScheme = 'light' | 'dark';
+
+const DARK_NEUTRALS = {
+  bg: '#0b1220',
+  card: '#1e293b',
+  text: '#f1f5f9',
+  muted: '#94a3b8',
+  border: '#334155',
+};
+
+export function paletteFor(scheme: ColorScheme) {
+  if (scheme === 'dark') {
+    return { ...COLORS, ...DARK_NEUTRALS };
+  }
+  return COLORS;
+}
 
 export type BadgeTone = 'success' | 'warning' | 'danger' | 'neutral';
 

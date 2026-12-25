@@ -51,11 +51,14 @@ export default function LoginScreen() {
           onChangeText={setPassword}
         />
         <Button title={busy ? 'Entrando…' : 'Entrar'} onPress={() => void submit()} disabled={busy} />
+        <TouchableOpacity onPress={() => router.push('/forgot-password')} className="mt-3 items-center">
+          <Text className="font-semibold text-brand-700 dark:text-emerald-300">¿Olvidaste tu contraseña?</Text>
+        </TouchableOpacity>
         <TouchableOpacity
           onPress={() => router.push('/register')}
           className="mt-4 items-center"
         >
-          <Text className="font-semibold text-brand-700">¿No tienes cuenta? Créala gratis</Text>
+          <Text className="font-semibold text-brand-700 dark:text-emerald-300">¿No tienes cuenta? Créala gratis</Text>
         </TouchableOpacity>
       </ScrollView>
     </Screen>

@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAuth } from '../context/AuthContext';
-import { COLORS } from '../lib/format';
+import { useTheme } from '../context/ThemeContext';
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/);
@@ -14,6 +14,7 @@ function initials(name: string): string {
 export function AccountHeaderButton() {
   const router = useRouter();
   const { session } = useAuth();
+  const { colors } = useTheme();
 
   return (
     <Pressable
@@ -27,7 +28,7 @@ export function AccountHeaderButton() {
           <Text className="text-[13px] font-bold text-white">{initials(session.user.name)}</Text>
         </View>
       ) : (
-        <Ionicons name="person-circle-outline" size={26} color={COLORS.muted} />
+        <Ionicons name="person-circle-outline" size={26} color={colors.muted} />
       )}
     </Pressable>
   );
