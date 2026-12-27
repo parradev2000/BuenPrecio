@@ -8,6 +8,7 @@ import { EmptyState, Loading } from '../components/ui';
 import { useSeo } from '../hooks/useSeo';
 import { useUserLocation } from '../hooks/useUserLocation';
 import { formatDistance, formatPrice } from '../lib/format';
+import { defaultBusinessImage, defaultProductImage } from '../lib/defaultImages';
 
 type CatalogView = 'productos' | 'negocios';
 
@@ -185,25 +186,21 @@ function ProductsCatalog() {
                 to={`/productos/${p.id}`}
                 className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:bg-surface shadow-sm transition hover:-translate-y-0.5 hover:border-brand-200 dark:hover:border-brand-500/40 hover:shadow-md"
               >
-                {p.photoUrl && (
-                  <div
-                    className="aspect-[4/3] overflow-hidden bg-slate-100"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                    }}
-                  >
-                    <Image
-                      src={p.photoUrl}
-                      alt=""
-                      rootClassName="h-full w-full"
-                      preview={{
-                        mask: 'Ver foto',
-                      }}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                    />
-                  </div>
-                )}
+                <div
+                  className="aspect-[4/3] overflow-hidden bg-slate-100"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                >
+                  <Image
+                    src={p.photoUrl || defaultProductImage(p.categoryName, p.type)}
+                    alt={p.name}
+                    rootClassName="h-full w-full"
+                    preview={{ mask: 'Ver foto' }}
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  />
+                </div>
                 <div className="flex flex-1 flex-col gap-2 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center rounded-full bg-brand-50 dark:bg-brand-500/15 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-400">
@@ -330,25 +327,21 @@ function BusinessesCatalog() {
                 to={`/catalogo/${b.id}`}
                 className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:bg-surface shadow-sm transition hover:-translate-y-0.5 hover:border-brand-200 dark:hover:border-brand-500/40 hover:shadow-md"
               >
-                {b.photoUrl && (
-                  <div
-                    className="aspect-[4/3] overflow-hidden bg-slate-100"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                    }}
-                  >
-                    <Image
-                      src={b.photoUrl}
-                      alt=""
-                      rootClassName="h-full w-full"
-                      preview={{
-                        mask: 'Ver foto',
-                      }}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                    />
-                  </div>
-                )}
+                <div
+                  className="aspect-[4/3] overflow-hidden bg-slate-100"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                >
+                  <Image
+                    src={b.photoUrl || defaultBusinessImage(b.categoryName)}
+                    alt={b.name}
+                    rootClassName="h-full w-full"
+                    preview={{ mask: 'Ver foto' }}
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  />
+                </div>
                 <div className="flex flex-1 flex-col gap-2 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center rounded-full bg-brand-50 dark:bg-brand-500/15 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-400">

@@ -6,6 +6,7 @@ import { api } from '../api/client';
 import type { Business, BusinessItem, ItemType, ProductCategory } from '../api/types';
 import { formatPrice } from '../lib/format';
 import { Alert, EmptyState, Field, Loading } from '../components/ui';
+import { defaultProductImage } from '../lib/defaultImages';
 
 const ITEM_UNITS = ['unidad', 'kg', 'litro', 'paquete'] as const;
 const ACCEPTED = 'image/jpeg,image/png,image/webp,image/gif';
@@ -400,13 +401,11 @@ export function BusinessItemsPage() {
               className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex items-center gap-3">
-                {item.photoUrl && (
-                  <Image
-                    src={item.photoUrl}
-                    alt=""
-                    className="h-12 w-12 shrink-0 rounded-lg border border-slate-200 object-cover"
-                  />
-                )}
+                <Image
+                  src={item.photoUrl || defaultProductImage(productCategories.find((c) => c.id === item.categoryId)?.name, item.type)}
+                  alt=""
+                  className="h-12 w-12 shrink-0 rounded-lg border border-slate-200 object-cover"
+                />
                 <div>
                   <div className="flex flex-wrap items-center gap-2 font-medium text-slate-900">
                     {item.name}

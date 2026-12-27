@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { EnvironmentOutlined, MailOutlined, PhoneOutlined } from '@ant-design/icons';
 import { Image } from 'antd';
@@ -7,6 +7,7 @@ import type { CatalogBusinessDetail } from '../api/types';
 import { formatPrice } from '../lib/format';
 import { EmptyState, Loading } from '../components/ui';
 import { useSeo } from '../hooks/useSeo';
+import { defaultBusinessImage, defaultProductImage } from '../lib/defaultImages';
 
 export function BusinessDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -21,8 +22,8 @@ export function BusinessDetailPage() {
 
   useSeo({
     title: business ? `${business.name} - Buen Precio` : 'Negocio - Buen Precio',
-    description: business?.description ?? `${business?.name ?? 'Negocio'} en el catálogo de Buen Precio.`,
-    image: business?.photoUrl,
+    description: business?.description ?? `${business?.name ?? 'Negocio'} en el catÃ¡logo de Buen Precio.`,
+    image: business?.photoUrl ?? (business ? defaultBusinessImage(business.categoryName) : undefined),
   });
 
   if (error) {
@@ -35,16 +36,14 @@ export function BusinessDetailPage() {
   return (
     <div className="mx-auto max-w-5xl">
       <Link to="/catalogo" className="text-sm font-medium text-brand-700 dark:text-brand-400 hover:text-brand-800 dark:hover:text-brand-300">
-        ← Volver al catálogo
+        â† Volver al catÃ¡logo
       </Link>
 
-      {business.photoUrl && (
-        <Image
-          src={business.photoUrl}
-          alt={business.name}
-          className="mt-4 aspect-[16/9] w-full rounded-2xl border border-slate-200 bg-slate-100 object-cover"
-        />
-      )}
+      <Image
+        src={business.photoUrl || defaultBusinessImage(business.categoryName)}
+        alt={business.name}
+        className="mt-4 aspect-[16/9] w-full rounded-2xl border border-slate-200 bg-slate-100 object-cover"
+      />
 
       <h1 className="mt-6 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
         {business.name}
@@ -92,7 +91,7 @@ export function BusinessDetailPage() {
 
       <h2 className="mt-10 text-lg font-semibold text-slate-900">Productos y servicios</h2>
       {business.items.length === 0 && (
-        <EmptyState message="Este negocio aún no tiene productos publicados." />
+        <EmptyState message="Este negocio aÃºn no tiene productos publicados." />
       )}
       {business.items.length > 0 && (
         <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:bg-surface shadow-sm">
@@ -102,13 +101,11 @@ export function BusinessDetailPage() {
               className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex items-center gap-3">
-                {item.photoUrl && (
-                  <Image
-                    src={item.photoUrl}
-                    alt=""
-                    className="h-12 w-12 shrink-0 rounded-lg border border-slate-200 object-cover"
-                  />
-                )}
+                <Image
+                  src={item.photoUrl || defaultProductImage(item.categoryName, item.type)}
+                  alt=""
+                  className="h-12 w-12 shrink-0 rounded-lg border border-slate-200 object-cover"
+                />
                 <div>
                   <div className="font-medium text-slate-900">
                     {item.name}{' '}
@@ -129,3 +126,4 @@ export function BusinessDetailPage() {
     </div>
   );
 }
+

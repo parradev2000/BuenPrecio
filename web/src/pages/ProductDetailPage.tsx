@@ -8,6 +8,7 @@ import { EmptyState, Loading } from '../components/ui';
 import { useSeo } from '../hooks/useSeo';
 import { useUserLocation } from '../hooks/useUserLocation';
 import { formatDistance, formatPrice } from '../lib/format';
+import { defaultBusinessImage, defaultProductImage } from '../lib/defaultImages';
 
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -31,7 +32,7 @@ export function ProductDetailPage() {
   useSeo({
     title: product ? `${product.name} - Buen Precio` : 'Producto - Buen Precio',
     description: product?.description ?? `${product?.name ?? 'Producto'} en el catálogo de Buen Precio.`,
-    image: product?.photoUrl ?? undefined,
+    image: product?.photoUrl ?? (product ? defaultProductImage(product.categoryName, product.type) : undefined),
   });
 
   if (error) {
@@ -82,13 +83,11 @@ export function ProductDetailPage() {
         <EmptyState message="Este producto ya no está disponible." />
       ) : (
         <div className="mt-3 rounded-2xl border border-slate-200 bg-white dark:bg-surface p-4 shadow-sm sm:p-6">
-          {product.businessPhotoUrl && (
-            <Image
-              src={product.businessPhotoUrl}
-              alt={product.businessName}
-              className="mb-4 aspect-[16/9] w-full rounded-xl border border-slate-200 bg-slate-100 object-cover"
-            />
-          )}
+          <Image
+            src={product.businessPhotoUrl || defaultBusinessImage()}
+            alt={product.businessName ?? 'Negocio'}
+            className="mb-4 aspect-[16/9] w-full rounded-xl border border-slate-200 bg-slate-100 object-cover"
+          />
           <h3 className="text-lg font-semibold">
             <Link to={`/catalogo/${product.businessId}`} className="text-slate-900 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-400">
               {product.businessName}
