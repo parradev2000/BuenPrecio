@@ -267,7 +267,7 @@ describe('negocios (vista admin)', () => {
 });
 
 describe('categorías', () => {
-  it('la lectura es pública y solo admin puede crear', async () => {
+  it('la lectura es pública; productor y admin pueden crear, consumidor no', async () => {
     const admin = await createAdmin();
     const publicRead = await app.inject({ method: 'GET', url: `${BASE}/categories` });
     expect(publicRead.statusCode).toBe(200);
@@ -281,6 +281,27 @@ describe('categorías', () => {
     });
     expect(byConsumer.statusCode).toBe(403);
 
+    const producerEmail = 'luis@ejemplo.com';
+    await db.insert(users).values({
+      name: 'Luis',
+      email: producerEmail,
+      passwordHash: await hashPassword('clave123'),
+      role: 'productor',
+    });
+    const producerLogin = await app.inject({
+      method: 'POST',
+      url: `${BASE}/auth/login`,
+      payload: { email: producerEmail, password: 'clave123' },
+    });
+    const producer = producerLogin.json() as { accessToken: string };
+    const byProducer = await app.inject({
+      method: 'POST',
+      url: `${BASE}/categories`,
+      headers: auth(producer.accessToken),
+      payload: { name: 'Panadería', kind: 'negocio' },
+    });
+    expect(byProducer.statusCode).toBe(201);
+
     const create = await app.inject({
       method: 'POST',
       url: `${BASE}/categories`,
@@ -288,6 +309,29 @@ describe('categorías', () => {
       payload: { name: 'Frutas', kind: 'negocio' },
     });
     expect(create.statusCode).toBe(201);
+  });
+
+  it('un productor no puede crear categorías de tipo item', async () => {
+    const producerEmail = 'pedro@ejemplo.com';
+    await db.insert(users).values({
+      name: 'Pedro',
+      email: producerEmail,
+      passwordHash: await hashPassword('clave123'),
+      role: 'productor',
+    });
+    const producerLogin = await app.inject({
+      method: 'POST',
+      url: `${BASE}/auth/login`,
+      payload: { email: producerEmail, password: 'clave123' },
+    });
+    const producer = producerLogin.json() as { accessToken: string };
+    const res = await app.inject({
+      method: 'POST',
+      url: `${BASE}/categories`,
+      headers: auth(producer.accessToken),
+      payload: { name: 'Bebidas', kind: 'item' },
+    });
+    expect(res.statusCode).toBe(403);
   });
 
   it('requiere sesión para crear categorías', async () => {

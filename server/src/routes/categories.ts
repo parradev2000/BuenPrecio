@@ -16,6 +16,7 @@ async function isInUse(categoryId: string): Promise<boolean> {
 
 export async function categoryRoutes(app: FastifyInstance) {
   const adminOnly = { preHandler: requireRole('administrador') };
+  const adminOrProducer = { preHandler: requireRole('administrador', 'productor') };
 
   app.get('/categories', async (request) => {
     const { kind } = request.query as { kind?: string };
@@ -26,10 +27,13 @@ export async function categoryRoutes(app: FastifyInstance) {
     return { items: rows, total: rows.length };
   });
 
-  app.post('/categories', adminOnly, async (request, reply) => {
+  app.post('/categories', adminOrProducer, async (request, reply) => {
     const parsed = createCategorySchema.safeParse(request.body);
     if (!parsed.success) {
       return sendError(reply, 400, parsed.error.issues[0]?.message ?? 'Datos inválidos');
+    }
+    if (request.currentUser?.role === 'productor' && parsed.data.kind !== 'negocio') {
+      return sendError(reply, 403, 'Solo puedes crear tipos de negocio');
     }
     const existing = await db.query.categories.findFirst({
       where: (categories, { and }) =>
