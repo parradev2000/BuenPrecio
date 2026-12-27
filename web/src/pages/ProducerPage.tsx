@@ -7,6 +7,7 @@ import type { Business, Category } from '../api/types';
 import { Alert, EmptyState, Field, Loading } from '../components/ui';
 import { MapPicker } from '../components/MapPicker';
 import { getCurrentPosition, reverseGeocode } from '../lib/geo';
+import { defaultBusinessImage } from '../lib/defaultImages';
 
 const ACCEPTED = 'image/jpeg,image/png,image/webp,image/gif';
 
@@ -428,32 +429,43 @@ export function ProducerPage() {
           {businesses.map((b) => (
             <div
               key={b.id}
-              className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white dark:bg-surface p-4 shadow-sm"
+              className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:bg-surface shadow-sm"
             >
-              <div>
-                <Tag color={b.active ? 'green' : 'default'}>{b.active ? 'Activo' : 'Desactivado'}</Tag>
+              <div className="aspect-[4/3] overflow-hidden bg-slate-100">
+                <Image
+                  src={b.photoUrl || defaultBusinessImage(b.categoryName)}
+                  alt={b.name}
+                  rootClassName="h-full w-full"
+                  preview={{ mask: 'Ver foto' }}
+                  className="h-full w-full object-cover"
+                />
               </div>
-              <h2 className="text-base font-semibold text-slate-900">{b.name}</h2>
-              {b.address && (
-                <p className="inline-flex items-center gap-1 text-sm text-slate-500">
-                  <EnvironmentOutlined /> {b.address}
+              <div className="flex flex-1 flex-col gap-2 p-4">
+                <div>
+                  <Tag color={b.active ? 'green' : 'default'}>{b.active ? 'Activo' : 'Desactivado'}</Tag>
+                </div>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{b.name}</h2>
+                {b.address && (
+                  <p className="inline-flex items-center gap-1 text-sm text-slate-500">
+                    <EnvironmentOutlined /> {b.address}
+                  </p>
+                )}
+                <p className="text-sm text-slate-500">
+                  {b.itemsCount ?? 0} producto{b.itemsCount === 1 ? '' : 's'}
                 </p>
-              )}
-              <p className="text-sm text-slate-500">
-                {b.itemsCount ?? 0} producto{b.itemsCount === 1 ? '' : 's'}
-              </p>
-              <div className="mt-auto flex flex-wrap gap-2 pt-2">
-                <Link to={`/mis-negocios/${b.id}/productos`}>
-                  <Button size="small" type="primary">
-                    Gestionar
+                <div className="mt-auto flex flex-wrap gap-2 pt-2">
+                  <Link to={`/mis-negocios/${b.id}/productos`}>
+                    <Button size="small" type="primary">
+                      Gestionar
+                    </Button>
+                  </Link>
+                  <Button size="small" onClick={() => startEdit(b)}>
+                    Editar
                   </Button>
-                </Link>
-                <Button size="small" onClick={() => startEdit(b)}>
-                  Editar
-                </Button>
-                <Button size="small" type="text" onClick={() => toggleActive(b)}>
-                  {b.active ? 'Desactivar' : 'Activar'}
-                </Button>
+                  <Button size="small" type="text" onClick={() => toggleActive(b)}>
+                    {b.active ? 'Desactivar' : 'Activar'}
+                  </Button>
+                </div>
               </div>
             </div>
           ))}
