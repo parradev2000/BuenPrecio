@@ -22,6 +22,13 @@ import { categoryRoutes } from './routes/categories.js';
 import { productCategoryRoutes } from './routes/product-categories.js';
 import { businessRoutes } from './routes/businesses.js';
 import { uploadRoutes } from './routes/uploads.js';
+import { costSheetRoutes } from './routes/cost-sheets.js';
+import { priceRecordRoutes } from './routes/price-records.js';
+import { taxRoutes } from './routes/taxes.js';
+import { documentRoutes } from './routes/documents.js';
+import { exchangeRateRoutes } from './routes/exchange-rates.js';
+import { complianceRoutes } from './routes/compliance.js';
+import { cronRoutes } from './routes/cron.js';
 
 const MODULE_DIR = dirname(fileURLToPath(import.meta.url));
 
@@ -119,6 +126,13 @@ export async function buildApp() {
   await app.register(productCategoryRoutes, { prefix: '/api/v1' });
   await app.register(businessRoutes, { prefix: '/api/v1' });
   await app.register(uploadRoutes, { prefix: '/api/v1' });
+  await app.register(costSheetRoutes, { prefix: '/api/v1' });
+  await app.register(priceRecordRoutes, { prefix: '/api/v1' });
+  await app.register(taxRoutes, { prefix: '/api/v1' });
+  await app.register(documentRoutes, { prefix: '/api/v1' });
+  await app.register(exchangeRateRoutes, { prefix: '/api/v1' });
+  await app.register(complianceRoutes, { prefix: '/api/v1' });
+  await app.register(cronRoutes, { prefix: '/api/v1' });
 
   if (env.NODE_ENV === 'production' && SPA_DIR) {
     const indexHtml = readFileSync(join(SPA_DIR, 'index.html'), 'utf8');

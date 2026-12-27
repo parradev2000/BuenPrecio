@@ -52,6 +52,7 @@ export const createItemSchema = z
     categoryId: z.string().uuid('Categoría inválida').optional(),
     newCategoryName: z.string().trim().min(1, 'Escribe el nombre de la categoría').max(60, 'El nombre de la categoría no puede superar 60 caracteres').optional(),
     available: z.boolean().default(true),
+    regulated: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
     const hasNewCategory = data.newCategoryName != null && data.newCategoryName.trim() !== '';
@@ -83,6 +84,7 @@ export const updateItemSchema = z
     categoryId: z.string().uuid('Categoría inválida').nullable().optional(),
     newCategoryName: z.string().trim().min(1, 'Escribe el nombre de la categoría').max(60, 'El nombre de la categoría no puede superar 60 caracteres').optional(),
     available: z.boolean().optional(),
+    regulated: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.type === 'servicio' && data.unit != null) {

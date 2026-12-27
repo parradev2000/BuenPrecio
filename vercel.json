@@ -9,6 +9,7 @@
       "includeFiles": "api/_static/**"
     }
   },
+  "crons": [{ "path": "/api/v1/cron/maintenance", "schedule": "0 6 * * *" }],
   "routes": [
     { "src": "/sitemap.xml", "dest": "/api/vercel" },
     { "handle": "filesystem" },

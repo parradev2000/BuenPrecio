@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import { count, eq, inArray } from 'drizzle-orm';
 import {
   createBusinessSchema,
@@ -7,30 +7,13 @@ import {
   updateItemSchema,
 } from '@buenprecio/shared';
 import { db } from '../db.js';
+import { ownedBusiness } from '../lib/access.js';
 import { sendError } from '../lib/errors.js';
 import { requireRole } from '../middleware/auth.js';
-import { businessItems, businessPhones, businesses, categories, productCategories, type Business } from '../schema.js';
+import { businessItems, businessPhones, businesses, categories, productCategories } from '../schema.js';
 
 function pickDefined(obj: Record<string, unknown>, keys: readonly string[]) {
   return Object.fromEntries(keys.filter((key) => obj[key] !== undefined).map((key) => [key, obj[key]]));
-}
-
-async function ownedBusiness(
-  request: FastifyRequest,
-  reply: FastifyReply,
-  businessId: string,
-): Promise<Business | null> {
-  const user = request.currentUser!;
-  const business = await db.query.businesses.findFirst({ where: eq(businesses.id, businessId) });
-  if (!business) {
-    sendError(reply, 404, 'Negocio no encontrado');
-    return null;
-  }
-  if (user.role !== 'administrador' && business.ownerId !== user.id) {
-    sendError(reply, 403, 'No tienes permisos sobre este negocio');
-    return null;
-  }
-  return business;
 }
 
 async function businessCategoryExists(categoryId: string | undefined) {
@@ -239,7 +222,7 @@ export async function businessRoutes(app: FastifyInstance) {
     if (!resolvedCategory) {
       return sendError(reply, 400, 'Categoría inválida');
     }
-    const values = pickDefined(parsed.data, ['description', 'unit', 'photoUrl', 'available']);
+    const values = pickDefined(parsed.data, ['description', 'unit', 'photoUrl', 'available', 'regulated']);
     const [item] = await db
       .insert(businessItems)
       .values({
@@ -298,7 +281,7 @@ export async function businessRoutes(app: FastifyInstance) {
     if (Object.keys(parsed.data).length === 0 && categoryId === item.categoryId) {
       return sendError(reply, 400, 'No hay campos para actualizar');
     }
-    const values = pickDefined(parsed.data, ['type', 'name', 'description', 'price', 'unit', 'photoUrl', 'available']);
+    const values = pickDefined(parsed.data, ['type', 'name', 'description', 'price', 'unit', 'photoUrl', 'available', 'regulated']);
     const [updated] = await db
       .update(businessItems)
       .set({ ...values, categoryId, updatedAt: new Date() })
