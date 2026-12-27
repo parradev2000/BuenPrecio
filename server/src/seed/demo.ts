@@ -17,6 +17,7 @@ import {
   type NewUser,
 } from '../schema.js';
 import { UPLOADS_DIR } from '../uploads.js';
+import { seedDemoFinance } from './demo-finance.js';
 
 const DEMO_DOMAIN = '@demo.buenprecio.app';
 const DEMO_PASSWORD = 'demo1234';
@@ -36,6 +37,7 @@ type DemoItem = {
   unit?: 'unidad' | 'kg' | 'litro' | 'paquete';
   category: string;
   available?: boolean;
+  regulated?: boolean;
 };
 
 type DemoBusiness = {
@@ -113,6 +115,7 @@ const DEMO_BUSINESSES: DemoBusiness[] = [
         price: 45,
         unit: 'kg',
         category: 'Granos y Abarrotes',
+        regulated: true,
       },
       {
         type: 'producto',
@@ -121,6 +124,7 @@ const DEMO_BUSINESSES: DemoBusiness[] = [
         price: 65,
         unit: 'kg',
         category: 'Granos y Abarrotes',
+        regulated: true,
       },
       {
         type: 'producto',
@@ -129,6 +133,7 @@ const DEMO_BUSINESSES: DemoBusiness[] = [
         price: 320,
         unit: 'litro',
         category: 'Granos y Abarrotes',
+        regulated: true,
       },
       {
         type: 'producto',
@@ -153,6 +158,7 @@ const DEMO_BUSINESSES: DemoBusiness[] = [
         price: 290,
         unit: 'paquete',
         category: 'Bebidas',
+        regulated: true,
       },
       {
         type: 'producto',
@@ -191,6 +197,7 @@ const DEMO_BUSINESSES: DemoBusiness[] = [
         price: 25,
         unit: 'unidad',
         category: 'Panadería y Repostería',
+        regulated: true,
       },
       {
         type: 'producto',
@@ -1112,8 +1119,16 @@ async function main() {
     .where(like(users.email, `%${DEMO_DOMAIN}`));
   const previousIds = previousDemoUsers.map((row) => row.id);
   if (previousIds.length > 0) {
+    const previousBusinesses = await db
+      .select({ id: businesses.id })
+      .from(businesses)
+      .where(inArray(businesses.ownerId, previousIds));
     await db.update(priceReports).set({ reportedBy: null }).where(inArray(priceReports.reportedBy, previousIds));
     await db.delete(users).where(inArray(users.id, previousIds));
+    // Limpia los archivos locales de documentos demo (la BD los borra en cascada).
+    for (const business of previousBusinesses) {
+      await rm(join(UPLOADS_DIR, 'documents', business.id), { recursive: true, force: true });
+    }
   }
 
   for (const name of BUSINESS_CATEGORIES) {
@@ -1204,6 +1219,7 @@ async function main() {
       photoUrl: `/uploads/seed/item-${business.slug}-${slugify(item.name)}.svg`,
       categoryId: getOrThrow(productCategoryByName, item.category, 'categoría de producto'),
       available: item.available ?? true,
+      regulated: item.regulated ?? false,
       createdAt: daysAgo(30 - (index % 12)),
       updatedAt: daysAgo(2),
     }));
@@ -1227,6 +1243,20 @@ async function main() {
     })),
   );
 
+  const businessNameBySlug = new Map(DEMO_BUSINESSES.map((business) => [business.slug, business.name]));
+  const regulatedItemKeys = new Set(
+    DEMO_BUSINESSES.flatMap((business) =>
+      business.items.filter((item) => item.regulated).map((item) => `${business.slug}|${item.name}`),
+    ),
+  );
+  const finance = await seedDemoFinance({
+    businessIdBySlug,
+    businessNameBySlug,
+    itemIdByKey,
+    userIdByKey,
+    regulatedItemKeys,
+  });
+
   const imageCount = await writeSeedImages();
 
   process.stdout.write(
@@ -1235,9 +1265,16 @@ async function main() {
       `  Usuarios: ${DEMO_USERS.length} (contraseña para todos: ${DEMO_PASSWORD})`,
       `  Tipos de negocio: ${BUSINESS_CATEGORIES.length}`,
       `  Negocios: ${DEMO_BUSINESSES.length} (${DEMO_BUSINESSES.filter((b) => b.active === false).length} inactivo)`,
-      `  Ítems: ${itemCount}`,
+      `  Ítems: ${itemCount} (${regulatedItemKeys.size} regulados)`,
       `  Solicitudes de productor: ${DEMO_APPLICATIONS.length}`,
       `  Reportes de precio: ${DEMO_PRICE_REPORTS.length}`,
+      `  Fichas de costos: ${finance.costSheets}`,
+      `  Registros de precio: ${finance.priceRecords}`,
+      `  Obligaciones tributarias: ${finance.taxObligations}`,
+      `  Documentos: ${finance.documents} (${finance.documentLinks} vínculos)${
+        finance.skippedDocuments > 0 ? ` · ${finance.skippedDocuments} omitidos sin almacenamiento` : ''
+      }`,
+      `  Registros de auditoría: ${finance.auditLogs}`,
       `  Imágenes SVG: ${imageCount}`,
       '',
       'Cuentas de prueba:',

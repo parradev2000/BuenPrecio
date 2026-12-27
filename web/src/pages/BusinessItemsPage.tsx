@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { App, Button, Image, Popconfirm, Select, Tag, Upload } from 'antd';
+import { App, Button, Image, Popconfirm, Select, Switch, Tag, Upload } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import { api } from '../api/client';
 import type { Business, BusinessItem, ItemType, ProductCategory } from '../api/types';
@@ -19,6 +19,7 @@ type ItemForm = {
   photoUrl: string;
   categoryId: string;
   newCategoryName: string;
+  regulated: boolean;
 };
 
 const INITIAL: ItemForm = {
@@ -30,6 +31,7 @@ const INITIAL: ItemForm = {
   photoUrl: '',
   categoryId: '',
   newCategoryName: '',
+  regulated: false,
 };
 
 export function BusinessItemsPage() {
@@ -95,7 +97,12 @@ export function BusinessItemsPage() {
         setFormError('Selecciona una categoría o crea una nueva');
         return;
       }
-      const body: Record<string, unknown> = { name: form.name, type: form.type, price };
+      const body: Record<string, unknown> = {
+        name: form.name,
+        type: form.type,
+        price,
+        regulated: form.regulated,
+      };
       if (newCategory && form.newCategoryName.trim()) body.newCategoryName = form.newCategoryName.trim();
       else body.categoryId = form.categoryId;
       if (form.description) body.description = form.description;
@@ -133,6 +140,7 @@ export function BusinessItemsPage() {
       photoUrl: item.photoUrl ?? '',
       categoryId: item.categoryId ?? '',
       newCategoryName: '',
+      regulated: Boolean(item.regulated),
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -198,9 +206,17 @@ export function BusinessItemsPage() {
           {business.active ? 'Activo' : 'Desactivado'}
         </Tag>
       </div>
-      <p className="mt-1 text-sm text-slate-500">
-        {items.length} producto{items.length === 1 ? '' : 's'}
-      </p>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-slate-500">
+          {items.length} producto{items.length === 1 ? '' : 's'}
+        </p>
+        <Link
+          to={`/mis-negocios/${business.id}/cumplimiento`}
+          className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400"
+        >
+          Costos, precios, tributos y documentos →
+        </Link>
+      </div>
 
       <form
         onSubmit={addItem}
@@ -337,6 +353,22 @@ export function BusinessItemsPage() {
             onChange={(e) => setFormField('price', e.target.value)}
           />
 
+          <div className="mb-3 flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+            <div>
+              <span className="block text-sm font-medium text-slate-700 dark:text-slate-200">
+                Producto regulado
+              </span>
+              <span className="mt-0.5 block text-xs text-slate-500">
+                Marca el producto si su precio está regulado: el margen no podrá superar el 30 % al formar el precio.
+              </span>
+            </div>
+            <Switch
+              checked={form.regulated}
+              onChange={(checked) => setForm((prev) => ({ ...prev, regulated: checked }))}
+              aria-label="Producto regulado"
+            />
+          </div>
+
           <Button
             type="primary"
             htmlType="submit"
@@ -389,6 +421,7 @@ export function BusinessItemsPage() {
                   <div className="flex flex-wrap items-center gap-2 font-medium text-slate-900">
                     {item.name}
                     <Tag>{item.type === 'producto' ? item.unit ?? 'unidad' : 'servicio'}</Tag>
+                    {item.regulated && <Tag color="red">Regulado</Tag>}
                     {!item.available && <Tag color="default">oculto</Tag>}
                   </div>
                   {item.description && <p className="text-sm text-slate-500">{item.description}</p>}

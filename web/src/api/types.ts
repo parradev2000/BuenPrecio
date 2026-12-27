@@ -88,6 +88,8 @@ export type BusinessItem = {
   photoUrl: string | null;
   categoryId: string | null;
   available: boolean;
+  /** Producto con precio regulado: tope de margen del 30 %. */
+  regulated: boolean;
   createdAt: string;
   updatedAt: string;
 };

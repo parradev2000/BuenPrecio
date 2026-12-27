@@ -36,7 +36,7 @@ export function Layout() {
   }
   navItems.push({ key: '/catalogo', label: 'Catálogo' });
   if (session) {
-    if (session.user.role === 'productor') {
+    if (session.user.role === 'productor' || session.user.role === 'administrador') {
       navItems.push({ key: '/mis-negocios', label: 'Mis negocios' });
     }
     if (session.user.role === 'administrador') {

@@ -24,7 +24,7 @@ export function Field({ label, error, ...rest }: FieldProps) {
 }
 
 export function Alert({ kind, children }: { kind: 'error' | 'success' | 'info'; children: ReactNode }) {
-  return <AntAlert className="mb-3" type={kind} message={children} showIcon />;
+  return <AntAlert className="mb-3" type={kind} title={children} showIcon />;
 }
 
 export function Loading() {

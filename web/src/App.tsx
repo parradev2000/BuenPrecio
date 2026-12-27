@@ -15,6 +15,13 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { ProducerPage } from './pages/ProducerPage';
 import { BusinessItemsPage } from './pages/BusinessItemsPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { BusinessFinanceLayout } from './components/BusinessFinanceLayout';
+import { CompliancePage } from './pages/CompliancePage';
+import { CostSheetsPage } from './pages/CostSheetsPage';
+import { CostSheetEditorPage } from './pages/CostSheetEditorPage';
+import { PricingPage } from './pages/PricingPage';
+import { TaxesPage } from './pages/TaxesPage';
+import { DocumentsPage } from './pages/DocumentsPage';
 
 export function Router() {
   return (
@@ -62,7 +69,7 @@ export function Router() {
         <Route
           path="/mis-negocios"
           element={
-            <RequireRole role="productor">
+            <RequireRole role={['productor', 'administrador']}>
               <ProducerPage />
             </RequireRole>
           }
@@ -70,11 +77,29 @@ export function Router() {
         <Route
           path="/mis-negocios/:id"
           element={
-            <RequireRole role="productor">
+            <RequireRole role={['productor', 'administrador']}>
               <BusinessItemsPage />
             </RequireRole>
           }
         />
+        <Route
+          path="/mis-negocios/:businessId"
+          element={
+            <RequireRole role={['productor', 'administrador']}>
+              <BusinessFinanceLayout />
+            </RequireRole>
+          }
+        >
+          <Route index element={<Navigate to="cumplimiento" replace />} />
+          <Route path="cumplimiento" element={<CompliancePage />} />
+          <Route path="costos" element={<CostSheetsPage />} />
+          <Route path="costos/nueva" element={<CostSheetEditorPage />} />
+          <Route path="costos/:sheetId" element={<CostSheetEditorPage />} />
+          <Route path="precios" element={<PricingPage />} />
+          <Route path="tributos" element={<TaxesPage />} />
+          <Route path="documentos" element={<DocumentsPage />} />
+          <Route path="*" element={<Navigate to="cumplimiento" replace />} />
+        </Route>
         <Route
           path="/dashboard"
           element={

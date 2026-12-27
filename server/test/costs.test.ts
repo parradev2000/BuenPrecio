@@ -958,7 +958,8 @@ describe('documentos y almacenamiento (API)', () => {
     expect(file.headers['content-type']).toContain('application/pdf');
     expect(file.rawPayload.equals(fileContent)).toBe(true);
 
-    const tampered = await app.inject({ method: 'GET', url: url.replace(/sig=[0-9a-f]/, 'sig=0') });
+    const tamperedUrl = url.replace(/sig=([0-9a-f])/, (_match, first: string) => `sig=${first === '0' ? '1' : '0'}`);
+    const tampered = await app.inject({ method: 'GET', url: tamperedUrl });
     expect(tampered.statusCode).toBe(403);
 
     const alerts = await app.inject({
