@@ -9,6 +9,7 @@ import {
 import { Loading } from './ui';
 
 const TABS: Array<{ to: string; label: string; end?: boolean }> = [
+  { to: 'productos', label: 'Productos' },
   { to: 'cumplimiento', label: 'Cumplimiento' },
   { to: 'costos', label: 'Costos' },
   { to: 'precios', label: 'Precios' },
@@ -73,7 +74,7 @@ export function BusinessFinanceLayout() {
         </h1>
         <Tag color={business.active ? 'green' : 'default'}>{business.active ? 'Activo' : 'Desactivado'}</Tag>
         <Link
-          to={`/mis-negocios/${business.id}`}
+          to={`/mis-negocios/${business.id}/productos`}
           className="text-sm font-medium text-brand-700 hover:text-brand-800 dark:text-brand-400"
         >
           Catálogo de productos →

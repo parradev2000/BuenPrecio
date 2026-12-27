@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+﻿import { useEffect, useState, type FormEvent } from 'react';
+import { useParams } from 'react-router-dom';
 import { App, Button, Image, Popconfirm, Select, Switch, Tag, Upload } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import { api } from '../api/client';
@@ -35,7 +35,8 @@ const INITIAL: ItemForm = {
 };
 
 export function BusinessItemsPage() {
-  const { id } = useParams<{ id: string }>();
+  const { businessId, id } = useParams<{ businessId?: string; id?: string }>();
+  const resolvedId = businessId ?? id;
   const { message } = App.useApp();
   const [business, setBusiness] = useState<Business | null>(null);
   const [items, setItems] = useState<BusinessItem[]>([]);
@@ -53,13 +54,14 @@ export function BusinessItemsPage() {
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [resolvedId]);
 
   async function load() {
+    if (!resolvedId) return;
     setLoading(true);
     try {
       const [res, cats] = await Promise.all([
-        api<{ business: Business & { items: BusinessItem[] } }>(`/businesses/${id}`, { auth: true }),
+        api<{ business: Business & { items: BusinessItem[] } }>(`/businesses/${resolvedId}`, { auth: true }),
         api<{ items: ProductCategory[] }>('/product-categories'),
       ]);
       setBusiness(res.business);
@@ -94,7 +96,7 @@ export function BusinessItemsPage() {
         return;
       }
       if (!form.categoryId && !(newCategory && form.newCategoryName.trim())) {
-        setFormError('Selecciona una categoría o crea una nueva');
+        setFormError('Selecciona una categorÃ­a o crea una nueva');
         return;
       }
       const body: Record<string, unknown> = {
@@ -114,7 +116,7 @@ export function BusinessItemsPage() {
       if (editing) {
         await api(`/items/${editing.id}`, { method: 'PATCH', body, auth: true });
       } else {
-        await api(`/businesses/${id}/items`, { method: 'POST', body, auth: true });
+        await api(`/businesses/${resolvedId}/items`, { method: 'POST', body, auth: true });
       }
       setForm(INITIAL);
       setEditing(null);
@@ -153,7 +155,7 @@ export function BusinessItemsPage() {
 
   async function uploadPhoto(file: File) {
     if (file.size > 4 * 1024 * 1024) {
-      setFormError('El archivo es demasiado grande (máximo 4 MB)');
+      setFormError('El archivo es demasiado grande (mÃ¡ximo 4 MB)');
       return;
     }
     const body = new FormData();
@@ -197,25 +199,13 @@ export function BusinessItemsPage() {
 
   return (
     <div>
-      <Link to="/mis-negocios" className="text-sm font-medium text-brand-700 dark:text-brand-400 hover:text-brand-800 dark:hover:text-brand-300">
-        ← Volver a mis negocios
-      </Link>
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{business.name}</h1>
-        <Tag color={business.active ? 'green' : 'default'}>
-          {business.active ? 'Activo' : 'Desactivado'}
-        </Tag>
-      </div>
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-500">
-          {items.length} producto{items.length === 1 ? '' : 's'}
-        </p>
-        <Link
-          to={`/mis-negocios/${business.id}/cumplimiento`}
-          className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400"
-        >
-          Costos, precios, tributos y documentos →
-        </Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Productos y servicios</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            {items.length} producto{items.length === 1 ? '' : 's'} en el catálogo del negocio.
+          </p>
+        </div>
       </div>
 
       <form
@@ -228,7 +218,7 @@ export function BusinessItemsPage() {
           </h2>
           {editing && (
             <Button size="small" onClick={cancelEdit}>
-              Cancelar edición
+              Cancelar ediciÃ³n
             </Button>
           )}
         </div>
@@ -266,17 +256,17 @@ export function BusinessItemsPage() {
             value={form.name}
             onChange={(e) => setFormField('name', e.target.value)}
             maxLength={200}
-            placeholder="Ej. Café con leche"
+            placeholder="Ej. CafÃ© con leche"
           />
 
           {newCategory ? (
             <div>
               <Field
-                label="Nueva categoría *"
+                label="Nueva categorÃ­a *"
                 value={form.newCategoryName}
                 onChange={(e) => setFormField('newCategoryName', e.target.value)}
                 maxLength={60}
-                placeholder="Ej. Panadería"
+                placeholder="Ej. PanaderÃ­a"
               />
               <Button
                 size="small"
@@ -286,16 +276,16 @@ export function BusinessItemsPage() {
                   setFormField('newCategoryName', '');
                 }}
               >
-                Elegir una categoría existente
+                Elegir una categorÃ­a existente
               </Button>
             </div>
           ) : (
             <label className="mb-3 block">
-              <span className="mb-1 block text-sm font-medium text-slate-600">Categoría *</span>
+              <span className="mb-1 block text-sm font-medium text-slate-600">CategorÃ­a *</span>
               <Select
                 className="w-full"
                 value={form.categoryId || undefined}
-                placeholder="Selecciona una categoría…"
+                placeholder="Selecciona una categorÃ­aâ€¦"
                 onChange={(v) => {
                   if (v === '__new__') {
                     setNewCategory(true);
@@ -306,14 +296,14 @@ export function BusinessItemsPage() {
                 }}
                 options={[
                   ...productCategories.map((c) => ({ value: c.id, label: c.name })),
-                  { value: '__new__', label: '+ Crear nueva categoría…' },
+                  { value: '__new__', label: '+ Crear nueva categorÃ­aâ€¦' },
                 ]}
               />
             </label>
           )}
 
           <Field
-            label="Descripción"
+            label="DescripciÃ³n"
             value={form.description}
             onChange={(e) => setFormField('description', e.target.value)}
             maxLength={500}
@@ -331,7 +321,7 @@ export function BusinessItemsPage() {
                 }}
               >
                 <Button icon={<UploadOutlined />} loading={photoUploading}>
-                  {photoUploading ? 'Subiendo…' : 'Subir foto'}
+                  {photoUploading ? 'Subiendoâ€¦' : 'Subir foto'}
                 </Button>
               </Upload>
               {!photoUploading && form.photoUrl && (
@@ -359,7 +349,7 @@ export function BusinessItemsPage() {
                 Producto regulado
               </span>
               <span className="mt-0.5 block text-xs text-slate-500">
-                Marca el producto si su precio está regulado: el margen no podrá superar el 30 % al formar el precio.
+                Marca el producto si su precio estÃ¡ regulado: el margen no podrÃ¡ superar el 30 % al formar el precio.
               </span>
             </div>
             <Switch
@@ -384,10 +374,10 @@ export function BusinessItemsPage() {
         </div>
       </form>
 
-      <h2 className="mt-8 text-lg font-semibold text-slate-900">Catálogo actual</h2>
+      <h2 className="mt-8 text-lg font-semibold text-slate-900">CatÃ¡logo actual</h2>
       {items.length === 0 && (
         <EmptyState
-          message="Este negocio todavía no tiene productos."
+          message="Este negocio todavÃ­a no tiene productos."
           action={
             <Button
               type="primary"
@@ -436,7 +426,7 @@ export function BusinessItemsPage() {
                   {item.available ? 'Ocultar' : 'Mostrar'}
                 </Button>
                 <Popconfirm
-                  title={`¿Eliminar "${item.name}"?`}
+                  title={`Â¿Eliminar "${item.name}"?`}
                   okText="Eliminar"
                   cancelText="Cancelar"
                   okButtonProps={{ danger: true }}
@@ -454,3 +444,4 @@ export function BusinessItemsPage() {
     </div>
   );
 }
+

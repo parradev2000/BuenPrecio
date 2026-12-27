@@ -443,7 +443,7 @@ export function ProducerPage() {
                 {b.itemsCount ?? 0} producto{b.itemsCount === 1 ? '' : 's'}
               </p>
               <div className="mt-auto flex flex-wrap gap-2 pt-2">
-                <Link to={`/mis-negocios/${b.id}`}>
+                <Link to={`/mis-negocios/${b.id}/productos`}>
                   <Button size="small" type="primary">
                     Gestionar
                   </Button>

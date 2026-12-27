@@ -75,14 +75,6 @@ export function Router() {
           }
         />
         <Route
-          path="/mis-negocios/:id"
-          element={
-            <RequireRole role={['productor', 'administrador']}>
-              <BusinessItemsPage />
-            </RequireRole>
-          }
-        />
-        <Route
           path="/mis-negocios/:businessId"
           element={
             <RequireRole role={['productor', 'administrador']}>
@@ -90,7 +82,8 @@ export function Router() {
             </RequireRole>
           }
         >
-          <Route index element={<Navigate to="cumplimiento" replace />} />
+          <Route index element={<Navigate to="productos" replace />} />
+          <Route path="productos" element={<BusinessItemsPage />} />
           <Route path="cumplimiento" element={<CompliancePage />} />
           <Route path="costos" element={<CostSheetsPage />} />
           <Route path="costos/nueva" element={<CostSheetEditorPage />} />
@@ -98,7 +91,7 @@ export function Router() {
           <Route path="precios" element={<PricingPage />} />
           <Route path="tributos" element={<TaxesPage />} />
           <Route path="documentos" element={<DocumentsPage />} />
-          <Route path="*" element={<Navigate to="cumplimiento" replace />} />
+          <Route path="*" element={<Navigate to="productos" replace />} />
         </Route>
         <Route
           path="/dashboard"
