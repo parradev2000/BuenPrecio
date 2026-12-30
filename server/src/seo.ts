@@ -25,9 +25,10 @@ const DEFAULT_ORG = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
   name: 'Buen Precio',
+  alternateName: 'BuenPrecio',
   url: `${SITE_URL}/`,
   logo: `${SITE_URL}/favicon.png`,
-  description: 'Catálogo de negocios locales con productos y servicios a buenos precios.',
+  description: 'Directorio de negocios locales en Cuba con productos, servicios y precios en CUP.',
 };
 
 function escapeHtml(value: string): string {
@@ -43,50 +44,119 @@ function absoluteUrl(value: string): string {
   return `${SITE_URL}${value.startsWith('/') ? '' : '/'}${value}`;
 }
 
+function truncate(text: string, max = 155): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).replace(/[.,;:]+$/, '')}…`;
+}
+
 function formatPrice(price: number): string {
   return `${CURRENCY.symbol}${price.toLocaleString('es-CU')}`;
 }
 
+function breadcrumbList(items: { name: string; path: string }[]): Record<string, unknown> {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: `${SITE_URL}${item.path}`,
+    })),
+  };
+}
+
+function jsonLdGraph(...nodes: Record<string, unknown>[]): Record<string, unknown> {
+  return { '@context': 'https://schema.org', '@graph': nodes };
+}
+
+const HOME_TITLE = 'Buen Precio | Negocios locales y precios en Cuba';
+const HOME_DESCRIPTION =
+  'Buen Precio es el directorio de negocios locales en Cuba: compara precios en CUP de productos y servicios, consulta cada ficha y publica tu negocio gratis.';
+
 const HOME_VIEW: SeoView = {
-  title: 'Buen Precio - Encuentra y publica negocios locales con buenos precios',
-  description:
-    'Buen Precio es el catálogo de negocios locales en Cuba: descubre productos y servicios cerca de ti con mejores precios. Publica tu negocio gratis.',
+  title: HOME_TITLE,
+  description: HOME_DESCRIPTION,
   url: `${SITE_URL}/`,
-  jsonLd: DEFAULT_ORG,
+  jsonLd: jsonLdGraph(
+    {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#organization`,
+      name: 'Buen Precio',
+      alternateName: 'BuenPrecio',
+      url: `${SITE_URL}/`,
+      logo: `${SITE_URL}/favicon.png`,
+      description: 'Directorio de negocios locales en Cuba con productos, servicios y precios en CUP.',
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      name: 'Buen Precio',
+      alternateName: 'BuenPrecio',
+      url: `${SITE_URL}/`,
+      inLanguage: 'es',
+      publisher: { '@id': `${SITE_URL}/#organization` },
+    },
+  ),
   body: `
     <main>
-      <h1>Encuentra el mejor precio cerca de ti</h1>
-      <p>Buen Precio es el directorio de negocios locales en Cuba. Explora productos y servicios con precios en CUP y contacta directamente a cada negocio.</p>
-      <p><a href="/catalogo">Explorar el catálogo de productos y negocios</a></p>
+      <h1>Buen Precio: negocios locales y precios en Cuba</h1>
+      <p>Buen Precio es el directorio de negocios locales en Cuba. Encuentra productos y servicios con precios en CUP, compara opciones y contacta directamente a cada negocio.</p>
+      <p><a href="/catalogo">Explorar el catálogo de productos y servicios</a> · <a href="/catalogo?vista=negocios">Ver negocios locales en Cuba</a></p>
       <h2>Para consumidores</h2>
       <p>Consulta productos y servicios de negocios locales por tipo de negocio, con sus precios en CUP.</p>
       <h2>Para productores</h2>
       <p>Solicita ser productor, gestiona tus negocios y mantén tu catálogo actualizado. Publicar tu negocio es gratis.</p>
       <h2>Transparencia</h2>
       <p>Una misma moneda, precios visibles y tipos de negocio claros para comparar mejor.</p>
+      <p><a href="/contacto">Contacto</a></p>
     </main>
   `,
 };
 
 const CATALOG_VIEW: SeoView = {
-  title: 'Catálogo de productos y negocios - Buen Precio',
+  title: 'Catálogo de productos y negocios locales en Cuba | Buen Precio',
   description:
-    'Busca productos y servicios de negocios locales en Cuba, compara precios en CUP y encuentra el mejor en Buen Precio.',
+    'Explora productos y servicios de negocios locales en Cuba, compara sus precios en CUP y consulta la ficha de cada negocio en Buen Precio.',
   url: `${SITE_URL}/catalogo`,
-  jsonLd: DEFAULT_ORG,
+  jsonLd: jsonLdGraph(
+    {
+      '@type': 'CollectionPage',
+      name: 'Catálogo de productos y negocios locales en Cuba',
+      url: `${SITE_URL}/catalogo`,
+      description:
+        'Productos, servicios y negocios locales de Cuba con precios en CUP, publicados en Buen Precio.',
+      inLanguage: 'es',
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+    },
+    breadcrumbList([
+      { name: 'Inicio', path: '/' },
+      { name: 'Catálogo', path: '/catalogo' },
+    ]),
+  ),
 };
 
 const CONTACT_VIEW: SeoView = {
-  title: 'Contacto - Buen Precio',
-  description: 'Contacta con el equipo de Buen Precio: correo y teléfono del desarrollador de la aplicación.',
+  title: 'Contacto | Buen Precio - Directorio de negocios locales en Cuba',
+  description:
+    'Contacta con el equipo de Buen Precio: correo y teléfono del responsable del directorio de negocios locales y precios en Cuba.',
   url: `${SITE_URL}/contacto`,
-  jsonLd: DEFAULT_ORG,
+  jsonLd: jsonLdGraph(
+    breadcrumbList([
+      { name: 'Inicio', path: '/' },
+      { name: 'Contacto', path: '/contacto' },
+    ]),
+  ),
   body: `
     <main>
+      <nav aria-label="Ruta de navegación"><a href="/">Inicio</a> / Contacto</nav>
       <h1>Contáctanos</h1>
       <p>¿Tienes dudas, sugerencias o quieres reportar un problema? Escríbenos por correo o teléfono.</p>
       <p>Correo: <a href="mailto:alvaroparra233@gmail.com">alvaroparra233@gmail.com</a></p>
       <p>Teléfono: <a href="tel:+5358239510">+53 58239510</a></p>
+      <p><a href="/catalogo">Explorar el catálogo de productos y negocios</a></p>
     </main>
   `,
 };
@@ -223,12 +293,14 @@ async function catalogSeoView(): Promise<SeoView> {
     ...CATALOG_VIEW,
     body: `
       <main>
-        <h1>Catálogo de productos y negocios</h1>
-        <p>Explora productos y servicios de negocios locales en Cuba, con precios en ${escapeHtml(CURRENCY.code)}.</p>
+        <nav aria-label="Ruta de navegación"><a href="/">Inicio</a> / Catálogo</nav>
+        <h1>Catálogo de productos y negocios locales en Cuba</h1>
+        <p>Explora productos y servicios de negocios locales en Cuba, compara sus precios en ${escapeHtml(CURRENCY.code)} y abre la ficha de cada negocio para ver su catálogo completo.</p>
         <h2>Productos y servicios</h2>
         ${productsHtml}
-        <h2>Negocios</h2>
+        <h2>Negocios locales en Cuba</h2>
         ${businessesHtml}
+        <p><a href="/contacto">Contacto</a></p>
       </main>
     `,
   };
@@ -241,8 +313,11 @@ async function businessSeoView(id: string): Promise<SeoView> {
       name: businesses.name,
       description: businesses.description,
       phone: businesses.phone,
+      email: businesses.email,
       address: businesses.address,
       photoUrl: businesses.photoUrl,
+      latitude: businesses.latitude,
+      longitude: businesses.longitude,
       categoryName: categories.name,
     })
     .from(businesses)
@@ -267,20 +342,69 @@ async function businessSeoView(id: string): Promise<SeoView> {
 
   const url = `${SITE_URL}/catalogo/${row.id}`;
   const image = row.photoUrl ? absoluteUrl(row.photoUrl) : DEFAULT_IMAGE;
-  const description = row.description ?? `${row.name} en el catálogo de Buen Precio.`;
+  const category = row.categoryName ?? 'Negocio local';
+  const fallbackDescription = `Consulta precios en CUP, productos y servicios de ${row.name}${
+    row.categoryName ? ` (${row.categoryName})` : ''
+  }${row.address ? ` en ${row.address}` : ''}. Negocio local en Cuba en Buen Precio.`;
+  const description = row.description
+    ? truncate(
+        `${row.name}${row.categoryName ? `, ${row.categoryName}` : ''}${
+          row.address ? ` en ${row.address}` : ''
+        }: ${row.description}`,
+      )
+    : fallbackDescription;
 
-  const jsonLd: Record<string, unknown> = {
-    '@context': 'https://schema.org',
-    '@type': 'LocalBusiness',
-    name: row.name,
-    url,
-    image,
-    description,
-    ...(row.phone ? { telephone: row.phone } : {}),
-    ...(row.address
-      ? { address: { '@type': 'PostalAddress', streetAddress: row.address } }
-      : {}),
-  };
+  const jsonLd = jsonLdGraph(
+    {
+      '@type': 'LocalBusiness',
+      '@id': `${url}#business`,
+      name: row.name,
+      url,
+      image,
+      description: row.description ?? fallbackDescription,
+      ...(row.categoryName ? { additionalType: row.categoryName } : {}),
+      ...(row.address
+        ? {
+            address: {
+              '@type': 'PostalAddress',
+              streetAddress: row.address,
+              addressCountry: 'CU',
+            },
+          }
+        : {}),
+      ...(row.phone ? { telephone: row.phone } : {}),
+      ...(row.email ? { email: row.email } : {}),
+      ...(row.latitude != null && row.longitude != null
+        ? {
+            geo: {
+              '@type': 'GeoCoordinates',
+              latitude: row.latitude,
+              longitude: row.longitude,
+            },
+          }
+        : {}),
+      ...(itemRows.length
+        ? {
+            makesOffer: itemRows.slice(0, 50).map((item) => ({
+              '@type': 'Offer',
+              itemOffered: {
+                '@type': item.type === 'servicio' ? 'Service' : 'Product',
+                name: item.name,
+                ...(item.description ? { description: item.description } : {}),
+              },
+              price: item.price,
+              priceCurrency: CURRENCY.code,
+              url: `${SITE_URL}/productos/${item.id}`,
+            })),
+          }
+        : {}),
+    },
+    breadcrumbList([
+      { name: 'Inicio', path: '/' },
+      { name: 'Catálogo', path: '/catalogo' },
+      { name: row.name, path: `/catalogo/${row.id}` },
+    ]),
+  );
 
   const itemsHtml = itemRows.length
     ? `<ul>${itemRows
@@ -295,20 +419,35 @@ async function businessSeoView(id: string): Promise<SeoView> {
 
   const body = `
     <main>
+      <nav aria-label="Ruta de navegación"><a href="/">Inicio</a> / <a href="/catalogo">Catálogo</a> / ${escapeHtml(
+        row.name,
+      )}</nav>
       <article>
         <h1>${escapeHtml(row.name)}</h1>
-        ${row.categoryName ? `<p>${escapeHtml(row.categoryName)}</p>` : ''}
+        <p>${escapeHtml(category)} · Negocio local en Cuba${row.address ? ` · ${escapeHtml(row.address)}` : ''}</p>
         ${row.description ? `<p>${escapeHtml(row.description)}</p>` : ''}
+        <p>Consulta los precios en ${escapeHtml(CURRENCY.code)} de los productos y servicios de ${escapeHtml(
+          row.name,
+        )}${row.address ? ` en ${escapeHtml(row.address)}` : ''}. Si buscas un ${escapeHtml(
+          category.toLowerCase(),
+        )} en Cuba, revisa su catálogo completo y contacta directamente con el negocio.</p>
         ${row.address ? `<p>Dirección: ${escapeHtml(row.address)}</p>` : ''}
         ${row.phone ? `<p>Teléfono: ${escapeHtml(row.phone)}</p>` : ''}
-        <h2>Productos y servicios</h2>
+        <h2>Productos y servicios de ${escapeHtml(row.name)}</h2>
         ${itemsHtml}
-        <p><a href="/catalogo">Ver más negocios en Buen Precio</a></p>
+        <p><a href="/catalogo">Ver más productos del catálogo</a> · <a href="/catalogo?vista=negocios">Ver más negocios locales en Cuba</a></p>
       </article>
     </main>
   `;
 
-  return { title: `${row.name} - Buen Precio`, description, url, image, jsonLd, body };
+  return {
+    title: `${row.name} | ${category} en Cuba - Precios y contacto | Buen Precio`,
+    description,
+    url,
+    image,
+    jsonLd,
+    body,
+  };
 }
 
 async function productSeoView(id: string): Promise<SeoView> {
@@ -325,6 +464,7 @@ async function productSeoView(id: string): Promise<SeoView> {
       businessId: businesses.id,
       businessName: businesses.name,
       businessAddress: businesses.address,
+      businessPhone: businesses.phone,
     })
     .from(businessItems)
     .innerJoin(businesses, eq(businessItems.businessId, businesses.id))
@@ -335,33 +475,67 @@ async function productSeoView(id: string): Promise<SeoView> {
   if (!row) return notFoundView(`${SITE_URL}/productos/${id}`);
 
   const url = `${SITE_URL}/productos/${row.id}`;
+  const businessUrl = `${SITE_URL}/catalogo/${row.businessId}`;
   const image = row.photoUrl ? absoluteUrl(row.photoUrl) : DEFAULT_IMAGE;
-  const description = row.description ?? `${row.name} de ${row.businessName}.`;
+  const unitLabel = row.type === 'servicio' ? 'servicio' : row.unit ?? 'unidad';
+  const fallbackDescription = `${row.name} de ${row.businessName}${
+    row.businessAddress ? ` en ${row.businessAddress}` : ''
+  }: precio ${formatPrice(row.price)} (${CURRENCY.code})${
+    row.type === 'servicio' ? '' : ` por ${unitLabel}`
+  }. Negocio local en Cuba en Buen Precio.`;
+  const description = row.description
+    ? truncate(
+        `${row.name} de ${row.businessName}${
+          row.businessAddress ? ` en ${row.businessAddress}` : ''
+        }: ${row.description} Precio ${formatPrice(row.price)} (${CURRENCY.code}).`,
+      )
+    : fallbackDescription;
 
-  const jsonLd: Record<string, unknown> = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: row.name,
-    url,
-    image,
-    description,
-    offers: {
-      '@type': 'Offer',
-      price: row.price,
-      priceCurrency: CURRENCY.code,
-      availability: 'https://schema.org/InStock',
+  const jsonLd = jsonLdGraph(
+    {
+      '@type': 'Product',
+      '@id': `${url}#product`,
+      name: row.name,
+      url,
+      image,
+      description: row.description ?? fallbackDescription,
+      ...(row.categoryName ? { category: row.categoryName } : {}),
+      offers: {
+        '@type': 'Offer',
+        url,
+        price: row.price,
+        priceCurrency: CURRENCY.code,
+        availability: 'https://schema.org/InStock',
+        seller: {
+          '@type': 'LocalBusiness',
+          '@id': `${businessUrl}#business`,
+          name: row.businessName,
+          url: businessUrl,
+          ...(row.businessAddress
+            ? {
+                address: {
+                  '@type': 'PostalAddress',
+                  streetAddress: row.businessAddress,
+                  addressCountry: 'CU',
+                },
+              }
+            : {}),
+          ...(row.businessPhone ? { telephone: row.businessPhone } : {}),
+        },
+      },
     },
-    seller: {
-      '@type': 'LocalBusiness',
-      name: row.businessName,
-      ...(row.businessAddress
-        ? { address: { '@type': 'PostalAddress', streetAddress: row.businessAddress } }
-        : {}),
-    },
-  };
+    breadcrumbList([
+      { name: 'Inicio', path: '/' },
+      { name: 'Catálogo', path: '/catalogo' },
+      { name: row.name, path: `/productos/${row.id}` },
+    ]),
+  );
 
   const body = `
     <main>
+      <nav aria-label="Ruta de navegación"><a href="/">Inicio</a> / <a href="/catalogo">Catálogo</a> / ${escapeHtml(
+        row.name,
+      )}</nav>
       <article>
         <h1>${escapeHtml(row.name)}</h1>
         <p>${escapeHtml(row.categoryName ?? 'General')} · ${escapeHtml(
@@ -369,16 +543,31 @@ async function productSeoView(id: string): Promise<SeoView> {
         )}</p>
         <p>${escapeHtml(formatPrice(row.price))} ${escapeHtml(CURRENCY.code)}</p>
         ${row.description ? `<p>${escapeHtml(row.description)}</p>` : ''}
+        <p>Precio de ${escapeHtml(row.name)} en ${escapeHtml(row.businessName)}${
+          row.businessAddress ? ` (${escapeHtml(row.businessAddress)})` : ''
+        }: ${escapeHtml(formatPrice(row.price))} ${escapeHtml(CURRENCY.code)}${
+          row.type === 'servicio' ? ' por servicio' : ` por ${escapeHtml(unitLabel)}`
+        }. Producto de un negocio local en Cuba publicado en Buen Precio.</p>
         <h2>Negocio</h2>
         <p><a href="/catalogo/${encodeURIComponent(row.businessId)}">${escapeHtml(row.businessName)}</a>${
           row.businessAddress ? ` — ${escapeHtml(row.businessAddress)}` : ''
         }</p>
-        <p><a href="/catalogo">Ver más productos y negocios en Buen Precio</a></p>
+        <p><a href="/catalogo/${encodeURIComponent(row.businessId)}">Ver la ficha y el catálogo completo de ${escapeHtml(
+          row.businessName,
+        )}</a></p>
+        <p><a href="/catalogo">Volver al catálogo de productos</a> · <a href="/catalogo?vista=negocios">Ver negocios locales en Cuba</a></p>
       </article>
     </main>
   `;
 
-  return { title: `${row.name} - Buen Precio`, description, url, image, jsonLd, body };
+  return {
+    title: `${row.name} - ${row.businessName} | Precio en CUP | Buen Precio`,
+    description,
+    url,
+    image,
+    jsonLd,
+    body,
+  };
 }
 
 function xmlEscape(value: string): string {

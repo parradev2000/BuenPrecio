@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { MailOutlined, PhoneOutlined } from '@ant-design/icons';
 import { useSeo } from '../hooks/useSeo';
+import { breadcrumbList, jsonLdGraph, SITE_URL } from '../lib/seo';
 
 const RESPONSABLE = {
   name: 'Aurelio Parra Castro',
@@ -19,16 +21,32 @@ function InfoRow({ label, children }: { label: string; children: ReactNode }) {
 
 export function ContactPage() {
   useSeo({
-    title: 'Contacto - Buen Precio',
-    description: 'Contacta con el equipo de Buen Precio: correo y teléfono del responsable de la aplicación.',
+    title: 'Contacto | Buen Precio - Directorio de negocios locales en Cuba',
+    description:
+      'Contacta con el equipo de Buen Precio: correo y teléfono del responsable del directorio de negocios locales y precios en Cuba.',
+    url: `${SITE_URL}/contacto`,
+    jsonLd: jsonLdGraph(
+      breadcrumbList([
+        { name: 'Inicio', path: '/' },
+        { name: 'Contacto', path: '/contacto' },
+      ]),
+    ),
   });
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
+      <nav aria-label="Ruta de navegación" className="text-sm text-slate-500">
+        <Link to="/" className="hover:text-brand-700 dark:text-brand-400">
+          Inicio
+        </Link>
+        <span aria-hidden="true"> / </span>
+        <span>Contacto</span>
+      </nav>
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Contáctanos</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Aquí puedes encontrar la información del responsable de Buen Precio.
+          Aquí puedes encontrar la información del responsable de Buen Precio, el directorio de negocios
+          locales en Cuba.
         </p>
       </div>
 
@@ -63,7 +81,11 @@ export function ContactPage() {
       </section>
 
       <p className="text-sm text-slate-500">
-        Ante cualquier duda, sugerencia o reporte, escríbenos por correo o teléfono.
+        Ante cualquier duda, sugerencia o reporte, escríbenos por correo o teléfono. También puedes{' '}
+        <Link to="/catalogo" className="text-brand-700 dark:text-brand-400 hover:underline">
+          explorar el catálogo de productos y negocios
+        </Link>
+        .
       </p>
     </div>
   );

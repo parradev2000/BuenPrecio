@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Image, Input, Segmented, Select } from 'antd';
 import { EnvironmentOutlined, SearchOutlined } from '@ant-design/icons';
 import { api } from '../api/client';
@@ -7,6 +7,7 @@ import type { CatalogBusiness, CatalogProduct, Category, ProductCategory } from 
 import { EmptyState, Loading } from '../components/ui';
 import { useSeo } from '../hooks/useSeo';
 import { useUserLocation } from '../hooks/useUserLocation';
+import { breadcrumbList, jsonLdGraph, SITE_URL } from '../lib/seo';
 import { formatDistance, formatPrice } from '../lib/format';
 import { defaultBusinessImage, defaultProductImage } from '../lib/defaultImages';
 
@@ -40,25 +41,57 @@ function CategorySelect({
 
 export function CatalogPage() {
   useSeo({
-    title: 'Catálogo de productos - Buen Precio',
+    title: 'Catálogo de productos y negocios locales en Cuba | Buen Precio',
     description:
-      'Busca productos y servicios de negocios locales cerca de ti, compara precios en CUP y encuentra el mejor en Buen Precio.',
+      'Explora productos y servicios de negocios locales en Cuba, compara sus precios en CUP y consulta la ficha de cada negocio en Buen Precio.',
+    url: `${SITE_URL}/catalogo`,
+    jsonLd: jsonLdGraph(
+      {
+        '@type': 'CollectionPage',
+        name: 'Catálogo de productos y negocios locales en Cuba',
+        url: `${SITE_URL}/catalogo`,
+        description:
+          'Productos, servicios y negocios locales de Cuba con precios en CUP, publicados en Buen Precio.',
+        inLanguage: 'es',
+        isPartOf: { '@id': `${SITE_URL}/#website` },
+      },
+      breadcrumbList([
+        { name: 'Inicio', path: '/' },
+        { name: 'Catálogo', path: '/catalogo' },
+      ]),
+    ),
   });
-  const [view, setView] = useState<CatalogView>('productos');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view: CatalogView = searchParams.get('vista') === 'negocios' ? 'negocios' : 'productos';
 
   return (
     <div>
+      <nav aria-label="Ruta de navegación" className="mb-3 text-sm text-slate-500">
+        <Link to="/" className="hover:text-brand-700 dark:text-brand-400">
+          Inicio
+        </Link>
+        <span aria-hidden="true"> / </span>
+        <span>Catálogo</span>
+      </nav>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Catálogo</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          Catálogo de productos y negocios locales en Cuba
+        </h1>
         <Segmented
           value={view}
-          onChange={(value) => setView(value as CatalogView)}
+          onChange={(value) =>
+            setSearchParams(value === 'negocios' ? { vista: 'negocios' } : {}, { replace: true })
+          }
           options={[
             { label: 'Productos', value: 'productos' },
             { label: 'Negocios', value: 'negocios' },
           ]}
         />
       </div>
+      <p className="mt-2 max-w-3xl text-sm text-slate-600">
+        Busca productos y servicios de negocios locales en Cuba, compara sus precios en CUP y abre la
+        ficha de cada negocio para ver su catálogo completo y sus datos de contacto.
+      </p>
       <div className="mt-6">{view === 'productos' ? <ProductsCatalog /> : <BusinessesCatalog />}</div>
     </div>
   );

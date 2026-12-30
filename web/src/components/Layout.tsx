@@ -155,9 +155,20 @@ export function Layout() {
       <Footer className="border-t border-slate-200 !px-4">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 text-sm text-slate-500 sm:flex-row">
           <span>© 2026 BuenPrecio · Todos los derechos reservados · @ParraDEV</span>
-          <Link to="/contacto" className="text-brand-700 dark:text-brand-400 hover:text-brand-800 dark:hover:text-brand-300">
-            Contáctanos
-          </Link>
+          <span className="flex flex-wrap items-center gap-4">
+            <Link to="/catalogo" className="text-brand-700 dark:text-brand-400 hover:text-brand-800 dark:hover:text-brand-300">
+              Catálogo
+            </Link>
+            <Link
+              to="/catalogo?vista=negocios"
+              className="text-brand-700 dark:text-brand-400 hover:text-brand-800 dark:hover:text-brand-300"
+            >
+              Negocios locales
+            </Link>
+            <Link to="/contacto" className="text-brand-700 dark:text-brand-400 hover:text-brand-800 dark:hover:text-brand-300">
+              Contáctanos
+            </Link>
+          </span>
         </div>
       </Footer>
 
